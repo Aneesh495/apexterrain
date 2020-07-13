@@ -1,0 +1,7 @@
+/build*/
+/dist/
+/evidence/
+/.agent-local/
+/.DS_Store
+*.save
+*.replay
