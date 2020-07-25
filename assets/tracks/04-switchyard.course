@@ -1,0 +1,12 @@
+APEX_COURSE 1 switchyard "Switchyard Pass" canyon open 2.4 .12
+node 0 26 0 7 .0 gravel dirt
+node 8 22 95 8 .04 gravel gravel
+node 75 14 169 8 .08 dirt dirt
+node 155 5 151 8 .08 dirt gravel
+node 171 1 70 7 -.05 gravel gravel
+node 236 -2 34 7 .09 gravel gravel
+node 318 8 69 8 .07 dirt gravel
+node 351 22 151 7 -.06 dirt dirt
+node 310 34 235 8 .08 gravel gravel
+node 354 41 313 8 .03 gravel dirt
+node 429 44 341 8 0 gravel gravel

@@ -1,0 +1,15 @@
+APEX_COURSE 1 ashfall "Ashfall Circuit" volcanic closed 2.6 .06
+node 0 3 0 11 .03 asphalt asphalt
+node 0 8 180 11 .02 asphalt asphalt
+node 54 17 304 10 .09 asphalt gravel
+node 143 22 346 10 .10 gravel gravel
+node 231 20 305 10 .07 asphalt asphalt
+node 277 13 211 11 .02 asphalt asphalt
+node 377 16 192 11 -.08 asphalt asphalt
+node 435 10 115 10 .11 asphalt asphalt
+node 412 5 26 10 .11 asphalt asphalt
+node 323 2 -28 10 .03 asphalt asphalt
+node 230 2 -61 10 .05 gravel asphalt
+node 134 2 -142 10 -.06 asphalt asphalt
+node 49 2 -124 10 .09 asphalt asphalt
+node 4 2 -63 10 .06 asphalt asphalt

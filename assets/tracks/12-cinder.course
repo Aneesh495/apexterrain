@@ -1,0 +1,12 @@
+APEX_COURSE 1 cinder "Cinder Ladder" volcanic open 3.2 .29
+node 10 12 -40 7 .02 dirt dirt
+node 33 19 62 7 .03 gravel gravel
+node 110 32 148 8 .07 dirt gravel
+node 195 49 148 8 .10 gravel gravel
+node 248 56 92 7 -.05 gravel gravel
+node 324 61 117 7 .11 gravel dirt
+node 338 63 197 7 .07 gravel gravel
+node 269 74 266 7 -.07 dirt gravel
+node 291 89 359 7 .10 gravel gravel
+node 398 94 408 8 .01 gravel dirt
+node 495 108 405 8 0 gravel gravel
