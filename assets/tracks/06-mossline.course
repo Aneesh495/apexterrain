@@ -1,0 +1,11 @@
+APEX_COURSE 1 mossline "Mossline Descent" forest open 2.8 .70
+node 14 36 -20 7 .03 gravel gravel
+node 9 28 80 7 -.04 dirt gravel
+node -59 16 183 8 -.10 gravel gravel
+node -50 14 255 7 .07 gravel dirt
+node 19 9 310 7 .07 dirt dirt
+node 105 1 281 7 -.10 gravel gravel
+node 186 -4 319 7 .08 gravel dirt
+node 198 -4 400 7 .08 dirt dirt
+node 256 -10 460 8 .03 gravel gravel
+node 340 -13 466 8 0 gravel gravel

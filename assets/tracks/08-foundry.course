@@ -1,0 +1,10 @@
+APEX_COURSE 1 foundry "Foundry Sprint" industry open .32 .18
+node -20 0 0 10 0 asphalt asphalt
+node -20 0 105 10 0 asphalt asphalt
+node 15 2 162 9 .06 asphalt asphalt
+node 111 8 171 9 .01 asphalt gravel
+node 180 11 224 10 -.03 asphalt asphalt
+node 161 4 301 9 -.08 gravel asphalt
+node 205 2 378 9 .07 asphalt asphalt
+node 294 5 399 10 0 asphalt asphalt
+node 409 9 391 10 0 asphalt asphalt

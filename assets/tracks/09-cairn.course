@@ -1,0 +1,12 @@
+APEX_COURSE 1 cairn "Cairn Ridge" alpine closed 2.2 .21
+node 12 19 0 8 .03 asphalt asphalt
+node 7 29 107 8 .01 asphalt gravel
+node 57 42 207 8 .05 gravel gravel
+node 131 53 243 8 .08 gravel asphalt
+node 206 57 192 8 .07 asphalt asphalt
+node 212 49 112 7 .09 asphalt asphalt
+node 278 38 29 7 -.08 asphalt gravel
+node 259 26 -59 8 .10 gravel gravel
+node 176 20 -108 8 .09 asphalt asphalt
+node 89 16 -87 8 .06 asphalt asphalt
+node 41 16 -45 8 .03 asphalt asphalt

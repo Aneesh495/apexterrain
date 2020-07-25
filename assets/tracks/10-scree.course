@@ -1,0 +1,11 @@
+APEX_COURSE 1 scree "Scree Traverse" alpine open 2.5 .26
+node 0 48 0 7 -.02 gravel gravel
+node 0 63 110 7 .02 gravel gravel
+node 52 76 205 7 .10 gravel dirt
+node 120 69 231 7 .09 gravel gravel
+node 196 55 185 8 .09 asphalt gravel
+node 207 46 102 7 -.08 gravel gravel
+node 285 41 72 7 .10 gravel dirt
+node 378 61 98 7 .07 gravel gravel
+node 445 76 176 8 .06 asphalt gravel
+node 441 87 287 8 0 gravel gravel

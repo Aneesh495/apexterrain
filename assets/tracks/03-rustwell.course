@@ -1,0 +1,11 @@
+APEX_COURSE 1 rustwell "Rustwell Basin" canyon closed 2.1 .0
+node 30 24 -12 8 -.01 dirt dirt
+node 18 21 82 8 .02 gravel gravel
+node 62 11 175 9 .07 gravel gravel
+node 156 1 183 8 .03 dirt gravel
+node 195 -3 111 9 .03 dirt dirt
+node 272 0 84 8 -.08 gravel gravel
+node 293 8 8 8 .08 gravel gravel
+node 250 17 -67 8 .06 dirt dirt
+node 145 25 -93 9 -.01 gravel dirt
+node 52 27 -71 8 .04 dirt dirt

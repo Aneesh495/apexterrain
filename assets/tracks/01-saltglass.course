@@ -1,0 +1,11 @@
+APEX_COURSE 1 saltglass "Saltglass Loop" coast closed 1.2 .0
+node 0 1 0 9 0 asphalt asphalt
+node 0 1 128 9 .02 asphalt asphalt
+node 28 3 204 8 .06 asphalt asphalt
+node 113 8 242 8 .09 asphalt asphalt
+node 208 13 210 9 .04 asphalt asphalt
+node 241 9 126 8 -.02 asphalt asphalt
+node 189 6 68 9 .07 asphalt asphalt
+node 114 4 55 8 0 asphalt asphalt
+node 79 1 -39 8 .05 asphalt asphalt
+node 35 1 -50 8 .02 asphalt asphalt

@@ -1,0 +1,12 @@
+APEX_COURSE 1 oxide "Oxide Terminal" industry closed .48 .88
+node -3 0 -24 11 0 asphalt gravel
+node -3 0 133 11 0 asphalt asphalt
+node -54 0 211 10 -.03 asphalt gravel
+node -29 0 280 11 .02 asphalt asphalt
+node 99 1 288 11 .02 gravel asphalt
+node 190 1 230 10 .05 asphalt asphalt
+node 213 0 139 10 .05 asphalt gravel
+node 166 0 66 10 -.03 gravel asphalt
+node 176 0 -43 11 .03 asphalt asphalt
+node 113 0 -117 10 .04 asphalt gravel
+node 35 0 -105 11 .03 asphalt asphalt
