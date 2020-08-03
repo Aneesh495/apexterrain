@@ -1,7 +1,7 @@
 #include "apex/race.hpp"
 
 namespace apex {
-Planner::Planner(const Track& track,double wetness):track_(&track),wetness_(wetness) {
+Planner::Planner(const Track& track,double wetness):track_(&track) {
     const auto& road=track.road();
     speeds_.reserve(road.size());
     for (const auto& p:road) {
@@ -29,7 +29,7 @@ double Planner::profiled_speed(double distance) const {
 }
 
 Control Planner::drive(const Entrant& self,std::span<const Entrant> grid,double difficulty,
-                       PursuitState& state,bool baseline,bool pit) const {
+                       PursuitState& state,bool baseline,double pit_distance) const {
     const auto& v=self.vehicle;
     const auto& spec=vehicles()[self.car];
     const auto p=track_->project(v.position);
@@ -46,12 +46,13 @@ Control Planner::drive(const Entrant& self,std::span<const Entrant> grid,double 
     double target_speed=baseline?20.5:profiled_speed(s+2)*mix(.81,1.06,difficulty);
     const double far_ahead=profiled_speed(s+lookahead+9);
     if (!baseline) target_speed=std::min(target_speed,std::sqrt(far_ahead*far_ahead+5*lookahead));
-    const double pit_delta=track_->start()+44-s;
+    const bool pit=pit_distance>0;
+    const double pit_delta=pit_distance-s;
     if (pit&&pit_delta>-7&&pit_delta<48) {
         desired_line=p.point.half_width*.70;
         target_speed=clamp(pit_delta*.35,0,13);
     }
-    if (!baseline && !pit) for (const auto& other:grid) {
+    if (!baseline && !(pit&&pit_delta<10&&pit_delta>-8)) for (const auto& other:grid) {
         if (&other==&self||other.outcome!=Outcome::running) continue;
         const auto delta=flat(other.vehicle.position-v.position);
         const double forward=dot(delta,direction);
@@ -94,7 +95,7 @@ Control Planner::drive(const Entrant& self,std::span<const Entrant> grid,double 
         result.steer=error>0?-1:1;
         result.reverse=true;
     }
-    result.recover=(state.recovery>3.1||self.stuck>10||self.off_time>8)&&!result.service;
+    result.recover=(state.recovery>3.1||self.stuck>10||self.off_time>8||self.progress-self.cleared_distance>32)&&!result.service;
     return result;
 }
 }

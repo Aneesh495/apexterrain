@@ -41,11 +41,10 @@ class Planner {
 public:
     Planner(const Track&, double wetness);
     Control drive(const Entrant&,std::span<const Entrant>,double difficulty,
-                  PursuitState&,bool baseline,bool pit) const;
+                  PursuitState&,bool baseline,double pit_distance) const;
     double profiled_speed(double distance) const;
 private:
     const Track* track_;
-    double wetness_{};
     std::vector<double> speeds_;
 };
 class Race {
@@ -60,7 +59,7 @@ public:
     std::vector<std::size_t> standings() const;
     std::uint64_t tick() const { return tick_; }
     double seconds() const { return static_cast<double>(tick_)*tick_seconds-3.; }
-    double pit_distance() const { return track_->start()+44.; }
+    double pit_distance(std::size_t lane=0) const { return track_->start()+44.+11.*static_cast<double>(lane); }
     std::uint64_t state_hash() const;
     Control planned_control(std::size_t index,PursuitState&,bool baseline=false) const;
 private:
