@@ -52,7 +52,7 @@ Control Race::planned_control(std::size_t index,PursuitState& state,bool baselin
     const bool pit=rules_.format==Format::endurance&&!e.serviced&&
         (e.laps>=1||e.progress>track_->start()+6);
     const double driver=unit(rules_.difficulty+(index?(.023*(static_cast<int>((index+rules_.seed)%7)-3)):0));
-    return planner_.drive(e,entrants_,driver,state,baseline,pit);
+    return planner_.drive(e,entrants_,driver,state,baseline,pit?pit_distance(index):0);
 }
 
 void Race::step(Control player,bool autopilot) {
@@ -68,8 +68,8 @@ void Race::step(Control player,bool autopilot) {
             recover(e);
             continue;
         }
-        const double from_pit=std::abs(track_->project(e.vehicle.position).point.distance-pit_distance());
         const auto p=track_->project(e.vehicle.position);
+        const double from_pit=std::abs(p.point.distance-pit_distance(i));
         const bool parked=from_pit<8&&p.lateral>p.point.half_width*.45&&e.vehicle.speed()<2.1;
         if (e.control.service&&parked&&!e.serviced) {
             e.service_time+=tick_seconds;
@@ -120,7 +120,10 @@ void Race::recover(Entrant& e) {
     e.elapsed=seconds()-e.delay;
     if (e.resets>=6) { finish(e,Outcome::dnf,seconds()); return; }
     auto current=e.vehicle;
-    const double baseline=std::max(2.,e.legal_distance-2.2);
+    const auto last_gate=e.next_gate?track_->gates()[e.next_gate-1].distance+e.laps*track_->length():e.lap_start>0?track_->start()+e.laps*track_->length():2.;
+    const double baseline=std::max(last_gate+.35,e.cleared_distance-2.2);
+    e.progress=baseline;
+    e.legal_distance=baseline;
     e.vehicle=place_vehicle(vehicles()[e.car],*track_,baseline,0,rules_.wetness);
     e.vehicle.fuel=current.fuel;
     e.vehicle.damage=unit(current.damage+.025);
@@ -154,7 +157,7 @@ void Race::update_entrant(Entrant& e) {
     if (std::abs(delta)<3.1) e.progress=candidate;
     if (legal) {
         e.legal_distance=e.progress;
-        if (e.progress-e.cleared_distance<3.1) e.cleared_distance=std::max(e.cleared_distance,e.progress);
+        if (e.progress-e.cleared_distance<8.0) e.cleared_distance=std::max(e.cleared_distance,e.progress);
         e.off_time=0;
         e.was_illegal=false;
     } else {
