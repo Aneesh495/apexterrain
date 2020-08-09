@@ -1,0 +1,64 @@
+#pragma once
+#include "apex/race.hpp"
+#include <functional>
+
+namespace apex {
+struct Settings {
+    double volume{.45}, deadzone{.13}, difficulty{.57};
+    bool effects{true}, shake{true}, large_text{}, wheel{};
+    int throttle_axis{5},brake_axis{4},steer_axis{0};
+    std::array<int,7> keys{87,83,65,68,82,69,67};
+};
+struct Record {
+    std::string track,car;
+    Format format{Format::trial};
+    int wetness{};
+    double seconds{};
+};
+struct Profile {
+    std::array<unsigned,12> medals{};
+    std::array<Tune,8> tunes{};
+    std::array<double,8> damage{};
+    std::array<double,8> fuel{};
+    std::vector<Record> records;
+    Settings settings;
+    unsigned credits{150};
+    std::size_t selected{};
+    unsigned cleared() const;
+    unsigned points() const;
+    bool unlocked(std::size_t car) const;
+    bool repair(std::size_t car);
+    unsigned post_result(std::size_t round,const Race& race);
+};
+Profile read_profile(const std::filesystem::path&);
+void write_profile(const std::filesystem::path&,const Profile&);
+void atomic_write(const std::filesystem::path&,const std::function<void(std::ostream&)>&);
+std::filesystem::path asset_root();
+const Track& track_by_id(std::span<const Track>,std::string_view);
+
+struct RecordedControl {
+    int throttle{},brake{},steer{};
+    unsigned buttons{};
+    static RecordedControl from(Control);
+    Control to_control() const;
+};
+struct Replay {
+    std::string track;
+    std::size_t car{};
+    Rules rules;
+    Tune tune;
+    int grid{};
+    Outcome outcome{};
+    double finish_time{};
+    unsigned gates{}, laps{};
+    std::uint64_t hash{};
+    std::vector<RecordedControl> ticks;
+};
+Replay replay_header(const Race&,int grid=0);
+void seal_replay(Replay&,const Race&);
+Replay read_replay(const std::filesystem::path&);
+void write_replay(const std::filesystem::path&,const Replay&);
+Race replay_race(const Replay&,const Track&,bool verify=true);
+void telemetry_header(std::ostream&);
+void telemetry_sample(std::ostream&,const Race&,std::size_t index=0);
+}
