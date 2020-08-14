@@ -50,9 +50,9 @@ Control Planner::drive(const Entrant& self,std::span<const Entrant> grid,double 
     const double pit_delta=pit_distance-s;
     if (pit&&pit_delta>-7&&pit_delta<48) {
         desired_line=p.point.half_width*.70;
-        target_speed=clamp(pit_delta*.35,0,13);
+        target_speed=clamp((pit_delta-1)*.43,2.4,13);
     }
-    if (!baseline && !(pit&&pit_delta<10&&pit_delta>-8)) for (const auto& other:grid) {
+    if (!baseline && !(pit&&pit_delta<35&&pit_delta>-8)) for (const auto& other:grid) {
         if (&other==&self||other.outcome!=Outcome::running) continue;
         const auto delta=flat(other.vehicle.position-v.position);
         const double forward=dot(delta,direction);
@@ -82,9 +82,10 @@ Control Planner::drive(const Entrant& self,std::span<const Entrant> grid,double 
     result.throttle=unit(error_speed*.25+(target_speed>3?.16:0));
     if (launch&&speed<4) result.throttle=std::max(.55,result.throttle);
     result.brake=unit(-error_speed*.23);
-    if (pit&&pit_delta<5&&pit_delta>-7) {
+    if (pit&&std::abs(pit_delta)<7.25&&p.lateral>p.point.half_width*.49) {
         result.service=true;
-        result.brake=std::max(result.brake,.63);
+        result.brake=.84;
+        result.throttle=0;
     }
     if ((self.stuck>3.2&&std::abs(error)>1.1)||dot(v.orientation.rotate(up),up)<.30)
         state.recovery+=tick_seconds;
