@@ -68,7 +68,7 @@ void substep(Vehicle& v,const VehicleSpec& s,const Tune& t,Control c,const Track
     const double combustion=engine_torque(s,v.engine_rpm)*v.throttle_lag*(1-v.damage*.55)*(v.fuel>0);
     const double pump=v.engine_rpm>1500?(1-v.throttle_lag)*(.046*s.peak_torque+v.engine_rpm*.002):0;
     v.energy.engine+=combustion*v.engine_rpm*pi/30*dt;
-    v.fuel=std::max(0.,v.fuel-(.00023+combustion*v.engine_rpm*3.3e-10)*dt);
+    v.fuel=std::max(0.,v.fuel-(.00024+combustion*v.engine_rpm*pi/30/(.29*32e6))*dt);
     const auto drive=distribute_drive(s,v.wheels,(combustion-pump)*ratio*v.clutch*.91);
 
     struct Suspension { Vec mount,lever,velocity; Ground ground; double raw{}; };
