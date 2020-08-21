@@ -10,3 +10,49 @@ doctor:
 	@uname -sm
 	@pkg-config --modversion raylib
 	@df -k .
+
+CORE := track vehicle vehicles tire driveline race ai campaign storage
+GAME := game audio menus hud presentation
+CORE_OBJECTS := $(CORE:%=$(BUILD)/%.o)
+GAME_OBJECTS := $(GAME:%=$(BUILD)/%.o)
+RAYLIB_CFLAGS := $(shell pkg-config --cflags raylib 2>/dev/null)
+RAYLIB_LIBS := $(shell pkg-config --libs raylib 2>/dev/null)
+ifeq ($(shell uname -s),Darwin)
+RAYLIB_LIBS := $(shell pkg-config --variable=libdir raylib 2>/dev/null)/libraylib.a -framework Cocoa -framework OpenGL -framework IOKit -framework CoreVideo -framework CoreAudio -framework AudioToolbox -framework CoreFoundation -framework QuartzCore -framework Metal
+endif
+
+.PHONY: build race demo
+build: $(BUILD)/gravel-circuit
+race: $(BUILD)/gravel-circuit
+	./$(BUILD)/gravel-circuit
+demo: race
+
+$(BUILD)/.ready:
+	mkdir -p $(BUILD)
+	touch $@
+
+$(GAME_OBJECTS): CPPFLAGS += $(RAYLIB_CFLAGS)
+$(BUILD)/%.o: src/%.cpp | $(BUILD)/.ready
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -MMD -MP -c $< -o $@
+$(BUILD)/gravel-circuit: $(CORE_OBJECTS) $(GAME_OBJECTS)
+	$(CXX) $(LDFLAGS) $^ $(RAYLIB_LIBS) -o $@
+
+-include $(wildcard $(BUILD)/*.d)
+
+.PHONY: track-cook campaign-smoke telemetry playtest bench stress data
+build: $(BUILD)/apex-tool
+$(BUILD)/apex-tool: $(CORE_OBJECTS) $(BUILD)/tool.o
+	$(CXX) $(LDFLAGS) $^ -o $@
+track-cook: $(BUILD)/apex-tool
+	./$(BUILD)/apex-tool cook $(BUILD)/cooked
+data: track-cook
+campaign-smoke: $(BUILD)/apex-tool
+	./$(BUILD)/apex-tool campaign "$$(mktemp -d "$(BUILD)/campaign.XXXXXX")"
+telemetry: $(BUILD)/apex-tool
+	./$(BUILD)/apex-tool profiles $(BUILD)/telemetry
+playtest: $(BUILD)/gravel-circuit
+	./$(BUILD)/gravel-circuit --state "$(BUILD)/playtest-state" --capture "$(BUILD)/playtest"
+bench: $(BUILD)/apex-tool
+	./$(BUILD)/apex-tool bench $(BUILD)/benchmark
+stress: $(BUILD)/apex-tool
+	./$(BUILD)/apex-tool soak $(BUILD)/soak $(or $(SECONDS),7200)
