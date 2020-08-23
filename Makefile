@@ -56,3 +56,11 @@ bench: $(BUILD)/apex-tool
 	./$(BUILD)/apex-tool bench $(BUILD)/benchmark
 stress: $(BUILD)/apex-tool
 	./$(BUILD)/apex-tool soak $(BUILD)/soak $(or $(SECONDS),7200)
+
+.PHONY: physics-check test
+$(BUILD)/physics-tests: $(CORE_OBJECTS) tests/physics.cpp
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(LDFLAGS) $^ -o $@
+physics-check: $(BUILD)/physics-tests
+	./$(BUILD)/physics-tests
+test: $(BUILD)/physics-tests
+	./$(BUILD)/physics-tests "$(BUILD)/test-state"

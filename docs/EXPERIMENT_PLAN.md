@@ -1,0 +1,19 @@
+# Experiment plan v1
+
+The reference host is an Apple M2 MacBook Air, arm64, eight CPU cores, ten GPU cores and 16 GB RAM. The engine uses binary64, disables contraction, and advances 120 ticks per simulated second with two vehicle substeps per tick. Within one target, compiler and input set, replay verification requires exact state equality. Cross-target investigations should compare elapsed time within one tick, positions within 0.02 m over 30 seconds, and wheel forces within 20 N.
+
+| Workload | Sampling rule | Pass criterion |
+|---|---|---|
+| Physics fixtures | All declared cases, with substep, tire/load and weather sweeps | Every analytic tolerance and invariant passes |
+| Paired AI | 200 paired sessions with seeds 100 through 299, rotating every course, eight cars, and nine rain levels | Planner completes at least 98% of starts. Among paired finishes, median time is at least 5% lower than the fixed controller |
+| AI races | 300 sessions with seeds 701 through 1000 across a fixed course/weather grid. Retain finishes, eliminations, DNFs, DQs and resets | All sessions terminate. Every course has a clean standard AI finish. At least 97% of non-elimination entrants finish |
+| Campaign | One fresh profile, ordered rounds, canonical result posting and disk reload after each round | All 12 rounds unlock solely from race results |
+| Vehicle profiles | Eight cars on Saltglass, one round per car, identical weather and driver | Eight finishes, usable runs and replay equality |
+| Walkthrough | Oxide event and rain setup. Identical 0.72 s brake pulse in each arm. Compare enabled ABS/TCS with both disabled | Both finish, valid ordered sectors, replay equality, wheel forces within capacity |
+| Tick budget | Ashfall, 12 entrants with rain, seeds and duration fixed by the source workload, 21,240 samples | 99th percentile below 6.25 ms, giving at least 25% of an 8.333 ms tick as headroom |
+| Soak | 7,200 aggregate simulated seconds, 864,000 fixed ticks across repeated bounded four-car sessions | Exact target, finite state at every 120-tick probe, no timeouts or silent restarts |
+| GPU and input | Native OpenGL, 1280 by 800 and 850 by 530, rain race with terrain, cars and telemetry | Visual capture and actual pacing evidence on the reference host. Report gamepad and wheel unavailable if there is no physical device |
+
+The fixed AI uses a centerline, fixed speed target and the same steering controller, tire models, assists and chassis as the planner. The pair is the independent unit. Exclude neither failures nor penalties from completion counts. Compute the time effect for jointly finished pairs and give the denominator. Race entrants are correlated within a heat. Report both heat and entrant counts.
+
+The diagnostic profile runs 12 paired sessions, 12 races and 120 simulated soak seconds. It has distinct run identities. The full CPU workload allows 25 minutes per long command and a 400 MB evidence allowance. Preserve completed rows from an interruption and retain its actual status. Budget caps are checked before the full run. The project does not claim permissioned vehicle calibration from synthetic or zero-data cases.
