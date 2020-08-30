@@ -15,6 +15,9 @@ struct Rules {
 };
 std::string_view format_name(Format);
 std::string_view outcome_name(Outcome);
+struct StartingCondition {
+    double fuel{-1}, damage{};
+};
 struct Entrant {
     std::size_t car{};
     Tune tune;
@@ -49,11 +52,12 @@ private:
 };
 class Race {
 public:
-    Race(const Track&, Rules, std::size_t player_car, Tune={},int starting_slot=0);
+    Race(const Track&, Rules, std::size_t player_car, Tune={},int starting_slot=0,StartingCondition={});
     void step(Control player={},bool autopilot=false);
     bool done() const;
     const Track& track() const { return *track_; }
     const Rules& rules() const { return rules_; }
+    StartingCondition starting_condition() const { return starting_; }
     const std::vector<Entrant>& entrants() const { return entrants_; }
     const Entrant& player() const { return entrants_.front(); }
     std::vector<std::size_t> standings() const;
@@ -69,6 +73,7 @@ private:
     const Track* track_;
     Rules rules_;
     Planner planner_;
+    StartingCondition starting_;
     std::vector<Entrant> entrants_;
     std::vector<PursuitState> pursuits_;
     std::uint64_t tick_{};

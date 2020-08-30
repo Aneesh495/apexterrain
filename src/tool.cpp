@@ -94,7 +94,8 @@ void campaign(std::span<const Track> tracks,const std::filesystem::path& dest) {
         const auto car=p.unlocked(i%vehicles().size())?i%vehicles().size():0;
         auto tune=road_setup(event.wetness,car);
         if (event.track=="oxide") tune=Tune{Compound::rain,TireLaw::fitted,.05,.92,1.11,true,true};
-        Race race(track_by_id(tracks,event.track),event_rules(event,.57,1),car,tune);
+        Race race(track_by_id(tracks,event.track),event_rules(event,.57,static_cast<unsigned>(i+1)),car,tune,0,
+                  {p.fuel[car],p.damage[car]});
         if (event.track=="oxide") recording(race,dest,"campaign-wet");
         else while (race.player().outcome==Outcome::running&&race.tick()<cutoff) race.step({},true);
         const auto medal=p.post_result(i,race);

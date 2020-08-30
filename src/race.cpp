@@ -15,12 +15,14 @@ bool solo(Format f) {
 }
 std::string_view format_name(Format f) { return formats[static_cast<unsigned>(f)]; }
 std::string_view outcome_name(Outcome o) { return outcomes[static_cast<unsigned>(o)]; }
-Race::Race(const Track& track,Rules rules,std::size_t car,Tune tune,int starting_slot)
-    :track_(&track),rules_(rules),planner_(track,unit(rules.wetness)) {
+Race::Race(const Track& track,Rules rules,std::size_t car,Tune tune,int starting_slot,StartingCondition start)
+    :track_(&track),rules_(rules),planner_(track,unit(rules.wetness)),starting_(start) {
     if (static_cast<unsigned>(rules.format)>8||rules.laps<1||rules.laps>12||rules.entrants<1||
         rules.entrants>12||car>=vehicles().size()||!(rules.wetness>=0&&rules.wetness<=1)||
         !(rules.difficulty>=0&&rules.difficulty<=1))
         throw std::runtime_error("race settings out of range");
+    if (!std::isfinite(start.fuel)||!(start.fuel>=-1&&start.fuel<=vehicles()[car].tank)||
+        !(start.damage>=0&&start.damage<=1)) throw std::runtime_error("invalid starting vehicle condition");
     if (!track.course().closed&&rules.laps>1) throw std::runtime_error("open course has no laps");
     if (solo(rules.format)) rules_.entrants=1;
     starting_slot=std::clamp(starting_slot,0,rules_.entrants-1);
@@ -38,6 +40,10 @@ Race::Race(const Track& track,Rules rules,std::size_t car,Tune tune,int starting
         double position=track.start()-1.25-stagger;
         if (rules.format==Format::stage) position=track.start()-1.25;
         e.vehicle=place_vehicle(vehicles()[e.car],track,position,rules.format==Format::stage?0:lateral,rules.wetness);
+        if (i==0) {
+            if (start.fuel>=0) e.vehicle.fuel=start.fuel;
+            e.vehicle.damage=start.damage;
+        }
         e.previous=e.vehicle;
         e.legal_distance=position;
         e.progress=position;
