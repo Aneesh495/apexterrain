@@ -11,6 +11,11 @@ constexpr double search_margin=17;
 constexpr std::size_t maximum_nodes=96;
 constexpr std::string_view surface_names[]{"asphalt","gravel","dirt","grass","curb"};
 
+bool safe_id(std::string_view value) {
+    return !value.empty()&&std::ranges::all_of(value,[](char c){
+        return (c>='a'&&c<='z')||(c>='0'&&c<='9')||c=='-';
+    });
+}
 Surface parse_surface(std::string_view name) {
     for (int i=0;i<5;++i) if (name==surface_names[i]) return static_cast<Surface>(i);
     throw std::runtime_error("unknown course surface");
@@ -65,7 +70,7 @@ void write_course(const Course& c,std::ostream& out) {
 }
 Track::Track(Course course):source_(std::move(course)) {
     const auto& c=source_;
-    if (c.id.empty()||c.id.size()>40||c.name.empty()||c.name.size()>48||c.environment.empty()||
+    if (!safe_id(c.id)||c.id.size()>40||c.name.empty()||c.name.size()>48||!safe_id(c.environment)||
         c.nodes.size()<4||c.nodes.size()>maximum_nodes||
         !(c.rain>=0&&c.rain<=1&&c.terrain_amplitude>=0&&c.terrain_amplitude<=4))
         throw std::runtime_error("course contract violation: "+c.id);

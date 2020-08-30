@@ -47,6 +47,9 @@ void require_end(std::istream& in) {
 }
 }
 
+Profile::Profile() {
+    for (std::size_t i=0;i<fuel.size();++i) fuel[i]=vehicles()[i].tank;
+}
 unsigned Profile::cleared() const {
     return static_cast<unsigned>(std::ranges::find(medals,0u)-medals.begin());
 }
@@ -209,6 +212,7 @@ Replay replay_header(const Race& r,int grid) {
     replay.rules=r.rules();
     replay.tune=r.player().tune;
     replay.grid=grid;
+    replay.start=r.starting_condition();
     return replay;
 }
 void seal_replay(Replay& replay,const Race& r) {
@@ -223,7 +227,7 @@ Replay read_replay(const std::filesystem::path& path) {
     expect(in,"APEX_REPLAY");
     unsigned version{},mode{},outcome{};
     Replay r;
-    require(static_cast<bool>(in>>version)&&version==1,"unsupported replay schema");
+    require(static_cast<bool>(in>>version)&&(version==1||version==2),"unsupported replay schema");
     expect(in,"session");
     require(static_cast<bool>(in>>r.track>>r.car>>mode>>r.rules.laps>>r.rules.entrants>>r.rules.wetness
         >>r.rules.difficulty>>r.rules.seed>>r.rules.baseline>>r.grid)&&mode<=8&&r.track.size()<=40&&
@@ -231,6 +235,11 @@ Replay read_replay(const std::filesystem::path& path) {
     r.rules.format=static_cast<Format>(mode);
     expect(in,"tune");
     r.tune=read_tune(in);
+    if (version>=2) {
+        expect(in,"condition");
+        require(static_cast<bool>(in>>r.start.fuel>>r.start.damage)&&bounded(r.start.fuel,-1,vehicles()[r.car].tank)&&
+                bounded(r.start.damage,0,1),"invalid initial vehicle condition");
+    }
     expect(in,"result");
     std::size_t count{};
     require(static_cast<bool>(in>>outcome>>r.finish_time>>r.gates>>r.laps>>r.hash>>count)&&outcome<=4&&
@@ -249,10 +258,11 @@ Replay read_replay(const std::filesystem::path& path) {
 void write_replay(const std::filesystem::path& path,const Replay& r) {
     require(!r.ticks.empty()&&r.ticks.size()<=max_ticks,"replay tick count outside limit");
     atomic_write(path,[&](std::ostream& out) {
-        out<<"APEX_REPLAY 1\nsession "<<r.track<<' '<<r.car<<' '<<static_cast<unsigned>(r.rules.format)
+        out<<"APEX_REPLAY 2\nsession "<<r.track<<' '<<r.car<<' '<<static_cast<unsigned>(r.rules.format)
            <<' '<<r.rules.laps<<' '<<r.rules.entrants<<' '<<r.rules.wetness<<' '<<r.rules.difficulty
            <<' '<<r.rules.seed<<' '<<r.rules.baseline<<' '<<r.grid<<"\ntune ";
         write_tune(out,r.tune);
+        out<<"\ncondition "<<r.start.fuel<<' '<<r.start.damage;
         out<<"\nresult "<<static_cast<unsigned>(r.outcome)<<' '<<r.finish_time<<' '<<r.gates<<' '<<r.laps
            <<' '<<r.hash<<' '<<r.ticks.size()<<'\n';
         for (const auto& c:r.ticks) out<<c.throttle<<' '<<c.brake<<' '<<c.steer<<' '<<c.buttons<<'\n';
@@ -260,7 +270,7 @@ void write_replay(const std::filesystem::path& path,const Replay& r) {
 }
 Race replay_race(const Replay& r,const Track& track,bool verify) {
     require(r.track==track.course().id,"replay course identity mismatch");
-    Race race(track,r.rules,r.car,r.tune,r.grid);
+    Race race(track,r.rules,r.car,r.tune,r.grid,r.start);
     for (const auto& c:r.ticks) {
         require(!race.done(),"replay continues after terminal race");
         race.step(c.to_control());

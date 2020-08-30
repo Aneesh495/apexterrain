@@ -204,6 +204,11 @@ void Game::draw_garage(float x,float y,float w) {
     if (button(bx(0,5),"Stability",flag(t.stability))) {t.stability=!t.stability;persist();}
     const auto repair_cost=std::ceil(profile_.damage[i]*180);
     if (button(bx(1,5),"Repair",num(repair_cost)+" CR",repair_cost>0&&profile_.credits>=repair_cost)) {profile_.repair(i);persist();}
+    const auto fuel_cost=static_cast<unsigned>(std::ceil((car.tank-profile_.fuel[i])*.8));
+    if (button(bx(0,6),"Refuel",num(fuel_cost)+" CR",fuel_cost>0&&profile_.credits>=fuel_cost)) {
+        profile_.credits-=fuel_cost;profile_.fuel[i]=car.tank;persist();
+    }
+    text(fonts_.label,num(profile_.fuel[i],1)+" L FUEL",x+w*.54f,by+6*step+10,13,pale);
 }
 void Game::draw_settings(float x,float y,float w) {
     section("Settings",x,y);
@@ -248,7 +253,8 @@ void Game::draw_guide(float x,float y,float w) {
 }
 void Game::draw_workshop(float x,float y,float w) {
     section("Course Workshop",x,y);
-    if (!work_) {work_=selected_track().course();workshop_track_=std::make_unique<Track>(*work_);select_course(*workshop_track_,work_->rain);}
+    if (!work_) {work_=selected_track().course();workshop_track_=std::make_unique<Track>(*work_);}
+    select_course(*workshop_track_,work_->rain);
     auto& c=*work_;
     const auto& n=c.nodes[node_];
     text(fonts_.display,c.name,x,y+58,24,cream);

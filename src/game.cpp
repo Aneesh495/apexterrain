@@ -5,8 +5,12 @@
 
 namespace apex::ui {
 namespace {
-std::string capture_filename(const std::filesystem::path& path) {
-    return path.string();
+void screenshot(const std::filesystem::path& file) {
+    auto image=LoadImageFromScreen();
+    const auto path=file.string();
+    const bool saved=ExportImage(image,path.c_str());
+    UnloadImage(image);
+    if (!saved) throw std::runtime_error("could not export render capture");
 }
 }
 Game::Game(std::filesystem::path state,std::filesystem::path capture)
@@ -19,21 +23,29 @@ Game::Game(std::filesystem::path state,std::filesystem::path capture)
 }
 void Game::loop() {
     SetTargetFPS(capture_.empty()?120:60);
+    std::ofstream frames;
+    if (!capture_.empty()) {
+        frames.open(capture_/"frames.csv");
+        frames<<"frame,seconds,mode,ms,width,height,cars,effects\n";
+    }
+    unsigned frame_index=0;
     while (!WindowShouldClose()&&!capture_exit_) {
         frame_.begin();
         const double dt=std::min(.10,static_cast<double>(GetFrameTime()));
         if (!capture_.empty()) pilot_capture(dt);
         update(dt);
         BeginDrawing();
+        ClearBackground(BLACK);
         draw();
-        EndDrawing();
         if (!capture_pending_.empty()) {
-            const auto current=std::filesystem::current_path();
-            std::filesystem::current_path(capture_);
-            TakeScreenshot(capture_filename(capture_pending_).c_str());
-            std::filesystem::current_path(current);
+            screenshot(capture_/capture_pending_);
             capture_pending_.clear();
         }
+        EndDrawing();
+        if (frames&&race_&&race_->seconds()>=0&&page_==Page::race)
+            frames<<++frame_index<<','<<race_->seconds()<<','<<(capture_phase_>=5?"accelerated":"real-time")
+                  <<','<<GetFrameTime()*1000<<','<<GetRenderWidth()<<','<<GetRenderHeight()<<','
+                  <<race_->entrants().size()<<','<<profile_.settings.effects<<'\n';
     }
 }
 void Game::persist() {
@@ -53,14 +65,15 @@ const Track& Game::selected_track() const { return tracks_[free_track_]; }
 void Game::begin(RunKind kind,const Track& track,Rules rules,int grid) {
     kind_=kind;
     const auto selected=profile_.selected;
-    race_=std::make_unique<Race>(track,rules,selected,profile_.tunes[selected],grid);
+    const auto initial=kind==RunKind::career?StartingCondition{profile_.fuel[selected],profile_.damage[selected]}:StartingCondition{};
+    race_=std::make_unique<Race>(track,rules,selected,profile_.tunes[selected],grid,initial);
     ghost_race_.reset();
     ghost_.reset();
     if (rules.format==Format::trial&&!pilot_) try {
         auto previous=read_replay(state_/(track.course().id+"-best.replay"));
         if (previous.car==selected&&previous.rules.wetness==rules.wetness) {
             replay_race(previous,track);
-            ghost_race_=std::make_unique<Race>(track,previous.rules,selected,previous.tune);
+            ghost_race_=std::make_unique<Race>(track,previous.rules,selected,previous.tune,previous.grid,previous.start);
             ghost_=std::move(previous);
         }
     } catch (const std::exception&) {}
@@ -95,7 +108,7 @@ void Game::begin_verified_replay() {
         auto replay=read_replay(state_/"last-session.replay");
         const auto& track=track_by_id(tracks_,replay.track);
         replay_race(replay,track);
-        race_=std::make_unique<Race>(track,replay.rules,replay.car,replay.tune,replay.grid);
+        race_=std::make_unique<Race>(track,replay.rules,replay.car,replay.tune,replay.grid,replay.start);
         play_=std::move(replay);
         kind_=RunKind::replay;
         played_=0;accumulator_=0;camera_=2;
@@ -146,7 +159,10 @@ void Game::tick(Control control) {
         if (played_==play_->ticks.size()||race_->done()) {page(Page::records);return;}
         race_->step(play_->ticks[played_++].to_control());
     } else {
-        if (pilot_) control=race_->planned_control(0,pilot_state_);
+        if (pilot_) {
+            control=race_->planned_control(0,pilot_state_);
+            if (race_->seconds()>=8.5&&race_->seconds()<9.22) {control.throttle=0;control.brake=1;}
+        }
         const auto quantized=RecordedControl::from(control);
         if (record_.ticks.size()<260000) record_.ticks.push_back(quantized);
         race_->step(quantized.to_control());
@@ -212,7 +228,7 @@ void Game::update(double dt) {
         }
         if (IsKeyPressed(KEY_T)) show_telemetry_=!show_telemetry_;
         if (IsGamepadButtonPressed(0,GAMEPAD_BUTTON_MIDDLE_RIGHT)) {page(Page::pause);return;}
-        if (pilot_&&capture_phase_>=4) accumulator_+=std::max(dt,.30);
+        if (pilot_&&capture_phase_>=5) accumulator_+=std::max(dt,.30);
         else accumulator_+=dt;
         auto c=input(dt);
         while (accumulator_>=tick_seconds&&page_==Page::race) {
@@ -241,12 +257,15 @@ void Game::pilot_capture(double dt) {
     }
     if (capture_phase_==3&&race_->seconds()>4.5) {
         show_telemetry_=true;
-        emit_capture("02-telemetry.png");capture_phase_=4;
+        capture_phase_=4;
     }
-    if (capture_phase_==4&&page_==Page::result) {
-        emit_capture("03-finish.png");capture_phase_=5;capture_time_=0;
+    if (capture_phase_==4&&race_->seconds()>8.9) {
+        emit_capture("02-telemetry.png");capture_phase_=5;
     }
-    if (capture_phase_==5&&capture_time_>.45) {
+    if (capture_phase_==5&&page_==Page::result) {
+        emit_capture("03-finish.png");capture_phase_=6;capture_time_=0;
+    }
+    if (capture_phase_==6&&capture_time_>.45) {
         std::cout<<"Rendered race: "<<outcome_name(race_->player().outcome)<<' '<<race_->player().finish_time
                  <<" seconds, "<<race_->player().sectors.size()<<" sectors\n";
         std::filesystem::copy_file(state_/"last-session.replay",capture_/"rendered-session.replay",std::filesystem::copy_options::overwrite_existing);

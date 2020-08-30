@@ -16,6 +16,7 @@ struct Record {
     double seconds{};
 };
 struct Profile {
+    Profile();
     std::array<unsigned,12> medals{};
     std::array<Tune,8> tunes{};
     std::array<double,8> damage{};
@@ -48,6 +49,7 @@ struct Replay {
     Rules rules;
     Tune tune;
     int grid{};
+    StartingCondition start;
     Outcome outcome{};
     double finish_time{};
     unsigned gates{}, laps{};
