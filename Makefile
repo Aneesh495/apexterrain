@@ -64,3 +64,9 @@ physics-check: $(BUILD)/physics-tests
 	./$(BUILD)/physics-tests
 test: $(BUILD)/physics-tests
 	./$(BUILD)/physics-tests "$(BUILD)/test-state"
+
+.PHONY: acceptance verify
+acceptance:
+	python3 tools/run_evidence.py --profile "$(or $(PROFILE),diagnostic)" --run-id "$(RUN_ID)" $(GPU)
+verify: $(BUILD)/apex-tool
+	python3 tools/verify.py "$(EVIDENCE)" --repo . --expected "$$(git rev-parse "$(or $(EXPECTED),HEAD)")" --engine "$(BUILD)/apex-tool"
