@@ -1,4 +1,5 @@
 #include "game_ui.hpp"
+#include <rlgl.h>
 #include <cstdlib>
 #include <iostream>
 #include <stdexcept>
@@ -6,6 +7,7 @@
 namespace apex::ui {
 namespace {
 void screenshot(const std::filesystem::path& file) {
+    rlDrawRenderBatchActive();
     auto image=LoadImageFromScreen();
     const auto path=file.string();
     const bool saved=ExportImage(image,path.c_str());
@@ -177,7 +179,7 @@ void Game::tick(Control control) {
         }
         if (samples_.size()==190) samples_.pop_front();
         samples_.push_back(sample);
-        if (kind_!=RunKind::replay&&telemetry_) telemetry_sample(telemetry_,*race_);
+        if (kind_!=RunKind::replay&&telemetry_&&race_->player().outcome==Outcome::running) telemetry_sample(telemetry_,*race_);
     }
     if (kind_!=RunKind::replay&&race_->player().outcome!=Outcome::running) finish();
 }

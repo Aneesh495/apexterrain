@@ -24,11 +24,11 @@ def write_manifest(root):
     json_file(root/"MANIFEST.json", manifest(root))
 
 
-def inventory(repo):
+def inventory(repo, machine_cap):
     disk = shutil.disk_usage(repo)
     project = sum(f.stat().st_size for f in repo.rglob("*") if f.is_file() and not f.is_symlink())
-    if disk.used+400_000_000>400_000_000_000 or project+400_000_000>5_000_000_000:
-        raise RuntimeError("storage budget cannot reserve 400 MB for this run")
+    if disk.used+400_000_000>machine_cap or project+400_000_000>5_000_000_000:
+        raise RuntimeError(f"storage budget cannot reserve 400 MB: machine uses {disk.used} bytes, cap {machine_cap} bytes")
     return {"disk_used_bytes": disk.used,"project_observed_bytes": project}
 
 
@@ -123,6 +123,7 @@ def main():
     parser.add_argument("--run-id",required=True)
     parser.add_argument("--profile",choices=("full","diagnostic"),required=True)
     parser.add_argument("--gpu",action="store_true")
+    parser.add_argument("--machine-cap",type=int,default=400_000_000_000)
     args=parser.parse_args()
     if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}",args.run_id) is None:
         parser.error("invalid run id")
@@ -130,7 +131,7 @@ def main():
     repo=pathlib.Path(__file__).resolve().parent.parent
     out=repo/"evidence"/args.run_id
     timestamp=lambda: time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())
-    initial_resources=inventory(repo)
+    initial_resources=inventory(repo,args.machine_cap)
     out.mkdir(parents=True)
     ref=git(repo,"rev-parse","HEAD").decode().strip()
     inputs=trusted_inputs(repo,ref)
@@ -145,7 +146,7 @@ def main():
     environment={"profile":args.profile,"run_id":args.run_id,"start_utc":timestamp(),
         "platform":platform.platform(),"machine":platform.machine(),"logical_cpu":os.cpu_count(),
         "build":version("clang++","--version"),"raylib":version("pkg-config","--modversion","raylib"),
-        "precision":"IEEE 754 binary64 with contraction disabled","tick_hz":120,"vehicle_substeps":2,
+        "machine_cap_bytes":args.machine_cap,"precision":"IEEE 754 binary64 with contraction disabled","tick_hz":120,"vehicle_substeps":2,
         "cpu_reference":"Apple M2 MacBook Air 8 CPU cores, 16 GB; GPU 10 cores",
         "actual_cpu":version("sysctl","-n","machdep.cpu.brand_string"),"gpu_requested":run_gpu}
     json_file(out/"ENVIRONMENT.json",environment)
@@ -179,7 +180,7 @@ def main():
                      "seconds":round(time.monotonic()-started,3),"required":required}
             with (out/"COMMANDS.jsonl").open("a") as stream:
                 stream.write(json.dumps(details)+"\n")
-            resources.append(dict(inventory(repo),event=name,time=timestamp()))
+            resources.append(dict(inventory(repo,args.machine_cap),event=name,time=timestamp()))
             json_file(out/"RESOURCES.json",resources)
             if code:
                 failed.append(name)
