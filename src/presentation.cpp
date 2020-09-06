@@ -34,7 +34,7 @@ Color surface_color(Surface s,const Palette& p,double wetness,std::size_t i) {
         case Surface::grass: base=p.ground;break;
         case Surface::curb: base=i%4<2?color(0xca6747):color(0xe1d8bc);break;
     }
-    const double variation=1-.035*static_cast<double>(i%3);
+    const double variation=.989+.012*std::sin(i*.11)+.007*std::cos(i*.43);
     return shade(blend_color(base,color(0x354d51),wetness*.26),static_cast<float>(variation*(1-wetness*.17)));
 }
 
@@ -139,8 +139,32 @@ void ribbon_mesh(LandscapeMesh& mesh,const Track& track,const Palette& colors,do
     }
 }
 
+void shaded_body(Vec p,Vec size,double upper_scale,Color paint) {
+    const Vec h=size*.5;
+    const std::array<Vec,8> corners{
+        p+Vec{-h.x,-h.y,-h.z},p+Vec{h.x,-h.y,-h.z},p+Vec{h.x,-h.y,h.z},p+Vec{-h.x,-h.y,h.z},
+        p+Vec{-h.x*upper_scale,h.y,-h.z*upper_scale},p+Vec{h.x*upper_scale,h.y,-h.z*upper_scale},
+        p+Vec{h.x*upper_scale,h.y,h.z*upper_scale},p+Vec{-h.x*upper_scale,h.y,h.z*upper_scale}
+    };
+    rlBegin(RL_QUADS);
+    const auto face=[&](float light,std::array<int,4> order) {
+        const auto c=shade(paint,light);
+        rlColor4ub(c.r,c.g,c.b,c.a);
+        for (const auto i:order) {
+            const auto v=rl(corners[i]);
+            rlVertex3f(v.x,v.y,v.z);
+        }
+    };
+    face(1.12f,{4,7,6,5});
+    face(.71f,{0,4,5,1});
+    face(.83f,{1,5,6,2});
+    face(.97f,{2,6,7,3});
+    face(.88f,{3,7,4,0});
+    face(.58f,{0,1,2,3});
+    rlEnd();
+}
 void local_box(Vec position,Vec dimensions,Color paint) {
-    DrawCubeV(rl(position),rl(dimensions),paint);
+    shaded_body(position,dimensions,1.,paint);
 }
 void facing_box(Vec position,Vec direction,Vec dimensions,Color paint) {
     rlPushMatrix();
@@ -217,7 +241,7 @@ void Scene::set_track(const Track* track,double wetness) {
         const double angle=static_cast<double>(i)/23*2*pi;
         const auto radius=290+sample(random_)*165;
         const auto scale=32+sample(random_)*80;
-        const Vec point=p.center+Vec{std::sin(angle)*radius,-16,std::cos(angle)*radius};
+        const Vec point=p.center+Vec{std::sin(angle)*radius,-37,std::cos(angle)*radius};
         scenery_.push_back({rl(point),rl({scale,scale*(.45+sample(random_)*.84),scale}),
                             blend_color(colors_.dark,colors_.sky_bottom,.28+sample(random_)*.17),2});
     }
@@ -253,10 +277,10 @@ void Scene::draw_car(const Vehicle& v,const VehicleSpec& spec,const Vehicle* pre
     }
     rlPushMatrix();
     rlMultMatrixf(transform);
-    local_box({0,.16,0},{actual_width,.45,length},paint);
+    shaded_body({0,.16,0},{actual_width,.45,length},.97,paint);
     local_box({0,.38,length*.18},{actual_width*.88,.15,length*.41},shade(paint,1.12f));
-    local_box({0,.48,-length*.035},{actual_width*.83,.43,length*.49},color(0x273b43,ghost?96:255));
-    local_box({0,.72,-length*.09},{actual_width*.72,.12,length*.33},shade(paint,1.14f));
+    shaded_body({0,.48,-length*.035},{actual_width*.87,.43,length*.59},.78,color(0x253b44,ghost?96:255));
+    shaded_body({0,.72,-length*.04},{actual_width*.70,.12,length*.45},.92,shade(paint,1.09f));
     local_box({0,.03,-length*.49},{actual_width*.93,.15,.17},rubber);
     if (spec.lift_area>.20) {
         local_box({0,.49,-length*.435},{actual_width*.87,.075,.27},rubber);
@@ -324,9 +348,18 @@ void Scene::draw(Camera3D camera,const Race* race,const Vehicle* ghost,double al
             DrawCylinder({p.x,p.y,p.z},d.x*.047f,d.x*.09f,d.y*.71f,5,colors_.dark);
             DrawCylinder({p.x,p.y+d.y*.22f,p.z},.06f,d.x*.43f,d.y*.69f,7,object.paint);
             DrawCylinder({p.x,p.y+d.y*.50f,p.z},.025f,d.x*.32f,d.y*.53f,7,shade(object.paint,1.08f));
+        } else if (object.shape==4) {
+            DrawCubeV(p,d,object.paint);
+            DrawCube({p.x,p.y+.46f,p.z},.24f,.16f,.24f,pop);
         } else if (object.shape==3) {
-            DrawCube({p.x,p.y+d.y*1.3f,p.z},d.x*1.5f,d.y*2.6f,d.z,object.paint);
-            DrawCube({p.x,p.y+d.y*2.65f,p.z},d.x*1.55f,.22f,d.z*1.05f,colors_.dark);
+            shaded_body({p.x,p.y+d.y*1.3f,p.z},{d.x*1.5f,d.y*2.6f,d.z},1.,object.paint);
+            shaded_body({p.x,p.y+d.y*2.65f,p.z},{d.x*1.58f,.44,d.z*1.10f},.92,colors_.dark);
+            for (int pane=-1;pane<=1;++pane) {
+                shaded_body({p.x+pane*d.x*.36f,p.y+d.y*1.49f,p.z-d.z*.507f},
+                            {d.x*.22f,d.y*.38f,.09},1.,color(0x9caa99));
+                shaded_body({p.x-d.x*.756f,p.y+d.y*1.49f,p.z+pane*d.z*.27f},
+                            {.08,d.y*.38f,d.z*.14f},1.,color(0x657b77));
+            }
         } else {
             DrawCylinder({p.x,p.y-3,p.z},object.shape==2?.3f:d.x*.21f,d.x*.75f,d.y,object.shape==2?5:6,object.paint);
             if (object.shape==2&&track_->course().environment=="alpine")
@@ -378,8 +411,8 @@ Camera3D Scene::orbit(double second) const {
     const auto body=normalized(flat(p.tangent));
     const auto lateral=right(body);
     const double drift=std::sin(second*.13)*8;
-    return {rl(p.center-body*(29+drift)+lateral*(30+drift)+up*17),
-            rl(p.center+body*43-lateral*8+up*2),{0,1,0},48,CAMERA_PERSPECTIVE};
+    return {rl(p.center-body*(28+drift)+lateral*(25+drift)+up*11.5),
+            rl(p.center+body*18-lateral*3+up*1.8),{0,1,0},49,CAMERA_PERSPECTIVE};
 }
 Camera3D Scene::follow(const Race& race,int mode,double alpha,bool shake) {
     const auto& e=race.player();

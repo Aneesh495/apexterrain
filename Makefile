@@ -67,6 +67,6 @@ test: $(BUILD)/physics-tests
 
 .PHONY: acceptance verify
 acceptance:
-	python3 tools/run_evidence.py --profile "$(or $(PROFILE),diagnostic)" --run-id "$(RUN_ID)" $(GPU)
+	python3 tools/run_evidence.py --profile "$(or $(PROFILE),diagnostic)" --run-id "$(RUN_ID)" $(GPU) $(if $(MACHINE_CAP_BYTES),--machine-cap "$(MACHINE_CAP_BYTES)")
 verify: $(BUILD)/apex-tool
 	python3 tools/verify.py "$(EVIDENCE)" --repo . --expected "$$(git rev-parse "$(or $(EXPECTED),HEAD)")" --engine "$(BUILD)/apex-tool"

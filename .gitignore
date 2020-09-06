@@ -5,3 +5,5 @@
 /.DS_Store
 *.save
 *.replay
+__pycache__/
+*.py[cod]
