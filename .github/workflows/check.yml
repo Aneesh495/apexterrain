@@ -1,0 +1,33 @@
+name: Build and verify
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: "Portable CPU workload to run"
+        type: choice
+        options:
+          - checks
+          - diagnostic
+        default: diagnostic
+permissions:
+  contents: read
+concurrency:
+  group: apex-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  headless:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+      - name: Core checks and deterministic domain path
+        run: |
+          make -j 4 headless test track-cook CXX=clang++
+          make campaign-smoke
+          build/apex-tool walkthrough build/walkthrough
+          build/apex-tool verify-replay build/walkthrough/oxide-assisted.replay
+      - name: Sanitized reference cases
+        run: |
+          make test BUILD=build-sanitized CXX=clang++ CXXFLAGS='-O1 -g -std=c++23 -Wall -Wextra -ffp-contract=off -fsanitize=address,undefined'
