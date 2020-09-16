@@ -6,6 +6,7 @@ import csv
 import hashlib
 import json
 import math
+import os
 import pathlib
 import statistics
 import subprocess
@@ -97,7 +98,7 @@ def check_replay(exe, path, row, env):
     check(len(fields) == 12 and fields[0] == row["track"] and fields[1] == row["car"]
           and fields[2] == row["outcome"] and int(fields[4]) == 6 and int(fields[-1]) == int(row["tick"]),
           "replay terminal state differs from telemetry")
-    check(abs(float(fields[3])-float(row["t"])) <= 1/120+1e-6, "terminal telemetry conflicts with replay time")
+    check(abs(float(fields[3])-float(fields[6])-float(row["t"])) <= 1/120+1e-6, "terminal telemetry conflicts with replay time")
     return float(fields[3])
 
 
@@ -177,7 +178,7 @@ def verify(directory, repo, ref, exe):
     check([int(r["unlocked_rounds"]) for r in career] == list(range(1, 13))
           and [r["track"] for r in career] == list(COURSES) and all(int(r["medal"]) > 0 for r in career),
           "campaign progression incomplete")
-    env = dict(__import__("os").environ, APEX_ASSETS=str(exe.parent.parent/"assets"))
+    env = dict(os.environ, APEX_ASSETS=str(exe.parent.parent/"assets"))
     walk = {}
     expected_telemetry = [directory/"profiles"/(name+".csv") for name in FLEET]
     expected_telemetry += [directory/"walkthrough"/f"oxide-{arm}.csv" for arm in ("assisted", "unassisted")]
@@ -217,7 +218,7 @@ def verify(directory, repo, ref, exe):
     if full:
         check(pairs["planner_finishes"]>=196 and pairs["median_improvement"]>=.05 and
               races["finishers"]/races["non_elimination_entrants"]>=.97 and races["clean_standard_courses"]==12,
-              "AI workload misses preregistered completion or time criteria")
+              f"AI workload misses preregistered criteria: {pairs}, {races}")
     return {"profile":run["profile"],"pairs":pairs,"races":races,"walkthrough":walk,
             "soak_ticks":target,"tick_p50_ms":percent(tick_ns,.50)/1e6,"tick_p99_ms":percent(tick_ns,.99)/1e6,
             "tick_max_ms":max(tick_ns)/1e6,"native":visual}
