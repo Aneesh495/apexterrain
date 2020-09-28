@@ -75,3 +75,7 @@ verify: $(BUILD)/apex-tool
 headless: $(BUILD)/apex-tool
 release: build
 	python3 tools/package.py --build "$(BUILD)" --output "$(or $(DIST),dist)"
+
+.PHONY: docs
+docs:
+	sh docs/render.sh

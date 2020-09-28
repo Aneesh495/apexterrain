@@ -1,0 +1,18 @@
+digraph Apex {
+  graph [rankdir=LR, bgcolor="#f7f7ef", pad=.23, nodesep=.36, ranksep=.45, fontname="Helvetica", labelloc=t, fontsize=17, label="Contact and inertia"];
+  node [shape=box, style="rounded,filled", color="#42605b", fillcolor="#e4ede6", fontcolor="#172624", fontname="Helvetica", margin=".12,.08"];
+  edge [color="#707e72", fontname="Helvetica", fontsize=10, arrowsize=.65];
+  mount [label="World wheel mount"];
+  map [label="Road height, normal and material"];
+  spring [label="Compression, damper, bump and roll"];
+  tire [label="In-plane response"];
+  wrench [label="Four contact wrenches"];
+  state [label="Chassis twist and pose"];
+  mount -> map [label="project x/z"];
+  map -> spring [label="geometry"];
+  map -> tire [label="grip"];
+  spring -> tire [label="normal load"];
+  spring -> wrench [label="normal force"];
+  tire -> wrench [label="combined tangential force"];
+  wrench -> state [label="integrate"];
+}

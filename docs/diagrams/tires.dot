@@ -1,0 +1,17 @@
+digraph Apex {
+  graph [rankdir=LR, bgcolor="#f7f7ef", pad=.23, nodesep=.36, ranksep=.45, fontname="Helvetica", labelloc=t, fontsize=17, label="Tire force and energy"];
+  node [shape=box, style="rounded,filled", color="#42605b", fillcolor="#e4ede6", fontcolor="#172624", fontname="Helvetica", margin=".12,.08"];
+  edge [color="#707e72", fontname="Helvetica", fontsize=10, arrowsize=.65];
+  measured [label="Signed slip and angle"];
+  transient [label="Relaxed demand"];
+  laws [label="Brush or synthetic reference law"];
+  envelope [label="Load, material, wetness, temperature"];
+  force [label="Fx and Fy"];
+  work [label="Wheel reaction and tire work"];
+  measured -> transient;
+  transient -> laws;
+  envelope -> laws [label="cap"];
+  laws -> force;
+  force -> work;
+  work -> envelope [label="heat and wear"];
+}

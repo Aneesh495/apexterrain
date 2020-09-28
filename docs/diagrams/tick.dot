@@ -1,0 +1,16 @@
+digraph Apex {
+  graph [rankdir=LR, bgcolor="#f7f7ef", pad=.23, nodesep=.36, ranksep=.45, fontname="Helvetica", labelloc=t, fontsize=17, label="Fixed tick"];
+  node [shape=box, style="rounded,filled", color="#42605b", fillcolor="#e4ede6", fontcolor="#172624", fontname="Helvetica", margin=".12,.08"];
+  edge [color="#707e72", fontname="Helvetica", fontsize=10, arrowsize=.65];
+  input [label="Quantized controls"];
+  ops [label="Recovery or service"];
+  vehicle [label="Two 1/240 s substeps"];
+  gates [label="Update route and swept timing"];
+  pair [label="Pairwise car impulses"];
+  finish [label="Elimination and outputs"];
+  input -> ops;
+  ops -> vehicle [label="ordinary tick"];
+  vehicle -> gates;
+  gates -> pair;
+  pair -> finish;
+}

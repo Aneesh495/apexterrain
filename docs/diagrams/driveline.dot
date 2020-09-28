@@ -1,0 +1,19 @@
+digraph Apex {
+  graph [rankdir=LR, bgcolor="#f7f7ef", pad=.23, nodesep=.36, ranksep=.45, fontname="Helvetica", labelloc=t, fontsize=17, label="Driveline and brakes"];
+  node [shape=box, style="rounded,filled", color="#42605b", fillcolor="#e4ede6", fontcolor="#172624", fontname="Helvetica", margin=".12,.08"];
+  edge [color="#707e72", fontname="Helvetica", fontsize=10, arrowsize=.65];
+  throttle [label="Throttle and RPM"];
+  curve [label="Interpolated crank torque"];
+  gears [label="Clutch, ratio and final drive"];
+  diff [label="Differential"];
+  brake [label="Hydraulic brake and ABS"];
+  wheel [label="Wheel inertia"];
+  contact [label="Tire reaction"];
+  throttle -> curve;
+  curve -> gears;
+  gears -> diff;
+  diff -> wheel [label="drive torque"];
+  brake -> wheel [label="brake torque"];
+  contact -> wheel [label="road torque"];
+  wheel -> throttle [label="driven RPM"];
+}

@@ -1,0 +1,16 @@
+digraph Apex {
+  graph [rankdir=LR, bgcolor="#f7f7ef", pad=.23, nodesep=.36, ranksep=.45, fontname="Helvetica", labelloc=t, fontsize=17, label="Replay and failure"];
+  node [shape=box, style="rounded,filled", color="#42605b", fillcolor="#e4ede6", fontcolor="#172624", fontname="Helvetica", margin=".12,.08"];
+  edge [color="#707e72", fontname="Helvetica", fontsize=10, arrowsize=.65];
+  input [label="Logged input ticks"];
+  header [label="Course, car, tune, initial condition"];
+  execute [label="Exact bounded replay"];
+  state [label="Recomputed race and hash"];
+  claim [label="Claimed clock, outcome, sectors"];
+  check [label="Compare or reject"];
+  header -> execute;
+  input -> execute;
+  execute -> state;
+  state -> check;
+  claim -> check;
+}
