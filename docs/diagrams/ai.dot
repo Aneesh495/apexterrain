@@ -1,0 +1,17 @@
+digraph Apex {
+  graph [rankdir=LR, bgcolor="#f7f7ef", pad=.23, nodesep=.36, ranksep=.45, fontname="Helvetica", labelloc=t, fontsize=17, label="Planner decisions"];
+  node [shape=box, style="rounded,filled", color="#42605b", fillcolor="#e4ede6", fontcolor="#172624", fontname="Helvetica", margin=".12,.08"];
+  edge [color="#707e72", fontname="Helvetica", fontsize=10, arrowsize=.65];
+  sample [label="Curvature, grip and route sample"];
+  profile [label="Backward speed envelope"];
+  world [label="Vehicle and nearby rivals"];
+  target [label="Lookahead, lane and pit target"];
+  controls [label="Steering, gas and brake"];
+  recover [label="Reverse or penalized recovery"];
+  sample -> profile;
+  world -> target;
+  profile -> target;
+  target -> controls;
+  world -> recover [label="stuck or inverted"];
+  recover -> controls;
+}

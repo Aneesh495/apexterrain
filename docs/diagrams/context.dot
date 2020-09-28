@@ -1,0 +1,17 @@
+digraph Apex {
+  graph [rankdir=LR, bgcolor="#f7f7ef", pad=.23, nodesep=.36, ranksep=.45, fontname="Helvetica", labelloc=t, fontsize=17, label="System context"];
+  node [shape=box, style="rounded,filled", color="#42605b", fillcolor="#e4ede6", fontcolor="#172624", fontname="Helvetica", margin=".12,.08"];
+  edge [color="#707e72", fontname="Helvetica", fontsize=10, arrowsize=.65];
+  driver [label="Player"];
+  workshop [label="Course author"];
+  game [label="Native Gravel Circuit"];
+  core [label="Apex Terrain engine"];
+  store [label="Local saves and replays"];
+  analyst [label="Evidence verifier"];
+  driver -> game [label="controls and feedback"];
+  workshop -> game [label="edit and preview"];
+  game -> core [label="fixed ticks"];
+  game -> store [label="versioned writes"];
+  core -> analyst [label="raw observations"];
+  store -> analyst [label="exact inputs"];
+}

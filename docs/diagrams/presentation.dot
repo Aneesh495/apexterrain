@@ -1,0 +1,16 @@
+digraph Apex {
+  graph [rankdir=LR, bgcolor="#f7f7ef", pad=.23, nodesep=.36, ranksep=.45, fontname="Helvetica", labelloc=t, fontsize=17, label="Threads and snapshots"];
+  node [shape=box, style="rounded,filled", color="#42605b", fillcolor="#e4ede6", fontcolor="#172624", fontname="Helvetica", margin=".12,.08"];
+  edge [color="#707e72", fontname="Helvetica", fontsize=10, arrowsize=.65];
+  main [label="Native main thread"];
+  fixed [label="120 Hz engine"];
+  frame [label="Interpolated display frame"];
+  atoms [label="Atomic scalar audio feed"];
+  audio [label="Callback thread"];
+  sound [label="RPM and tire audio"];
+  main -> fixed [label="accumulator"];
+  fixed -> frame [label="previous and current"];
+  main -> atoms [label="publish"];
+  atoms -> audio [label="load"];
+  audio -> sound [label="samples"];
+}

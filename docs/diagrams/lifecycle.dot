@@ -1,0 +1,19 @@
+digraph Apex {
+  graph [rankdir=LR, bgcolor="#f7f7ef", pad=.23, nodesep=.36, ranksep=.45, fontname="Helvetica", labelloc=t, fontsize=17, label="Race lifecycle"];
+  node [shape=box, style="rounded,filled", color="#42605b", fillcolor="#e4ede6", fontcolor="#172624", fontname="Helvetica", margin=".12,.08"];
+  edge [color="#707e72", fontname="Helvetica", fontsize=10, arrowsize=.65];
+  grid [label="Grid and countdown"];
+  run [label="Active pursuit or player input"];
+  service [label="Endurance pit stop"];
+  cut [label="Elimination cut"];
+  check [label="Ordered gate"];
+  result [label="Finish, DNF, DQ or eliminated"];
+  grid -> run [label="clock opens"];
+  run -> service [label="pit box"];
+  service -> run [label="repair and fuel"];
+  run -> cut [label="fixed interval"];
+  cut -> result [label="last active driver"];
+  run -> check [label="crossing"];
+  check -> run [label="more sectors"];
+  check -> result [label="terminal"];
+}
