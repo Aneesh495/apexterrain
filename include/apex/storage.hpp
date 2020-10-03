@@ -29,6 +29,7 @@ struct Profile {
     unsigned points() const;
     bool unlocked(std::size_t car) const;
     bool repair(std::size_t car);
+    void add_record(const Race&);
     unsigned post_result(std::size_t round,const Race& race);
 };
 Profile read_profile(const std::filesystem::path&);
@@ -56,6 +57,7 @@ struct Replay {
     std::uint64_t hash{};
     std::vector<RecordedControl> ticks;
 };
+std::filesystem::path ghost_path(const std::filesystem::path&,std::string_view track,std::size_t car,double wetness);
 Replay replay_header(const Race&,int grid=0);
 void seal_replay(Replay&,const Race&);
 Replay read_replay(const std::filesystem::path&);
