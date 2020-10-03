@@ -72,7 +72,7 @@ void Game::begin(RunKind kind,const Track& track,Rules rules,int grid) {
     ghost_race_.reset();
     ghost_.reset();
     if (rules.format==Format::trial&&!pilot_) try {
-        auto previous=read_replay(state_/(track.course().id+"-best.replay"));
+        auto previous=read_replay(ghost_path(state_,track.course().id,selected,rules.wetness));
         if (previous.car==selected&&previous.rules.wetness==rules.wetness) {
             replay_race(previous,track);
             ghost_race_=std::make_unique<Race>(track,previous.rules,selected,previous.tune,previous.grid,previous.start);
@@ -195,12 +195,15 @@ void Game::finish() {
     if (kind_==RunKind::career) {
         medal_=static_cast<int>(profile_.post_result(round_,*race_));
         persist();
-    } else medal_=0;
+    } else {
+        medal_=0;
+        if (race_->rules().format==Format::trial) {profile_.add_record(*race_);persist();}
+    }
     if (!record_.ticks.empty()&&record_.ticks.size()==race_->tick()) try {
         seal_replay(record_,*race_);
         write_replay(state_/"last-session.replay",record_);
         if (race_->rules().format==Format::trial&&std::isfinite(race_->player().best_lap)) {
-            const auto path=state_/(race_->track().course().id+"-best.replay");
+            const auto path=ghost_path(state_,race_->track().course().id,record_.car,record_.rules.wetness);
             std::optional<Replay> old;
             if (std::filesystem::exists(path)) try {old=read_replay(path);} catch (const std::exception&) {}
             if (!old||old->car!=record_.car||old->rules.wetness!=record_.rules.wetness||old->finish_time>record_.finish_time)

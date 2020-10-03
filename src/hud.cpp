@@ -28,8 +28,9 @@ void Game::draw_hud() {
     text(label,time_text(e.elapsed+e.penalty),36,89,24+bump,cream);
     if (e.penalty>0) text(label,"+"+whole(e.penalty)+"s",203,95,13,brass);
     const auto p=t.course().closed;
-    const auto tw=std::min(w*.36f,470.f);
-    const auto tx=w*.5f-tw*.5f;
+    const auto corridor_left=303.f,corridor_right=w-229.f;
+    const auto tw=std::min({w*.36f,470.f,corridor_right-corridor_left});
+    const auto tx=std::clamp(w*.5f-tw*.5f,corridor_left,corridor_right-tw);
     rectangle(row(tx,20,tw,51),panel);edge(row(tx,20,tw,51),border);
     const auto label_text=(p?"LAP "+std::to_string(std::min<unsigned>(rule.laps,e.laps+1))+"/"+std::to_string(rule.laps)+"    ":"")+
         "SECTOR "+std::to_string(std::min<unsigned>(6,e.next_gate+1))+"/6";

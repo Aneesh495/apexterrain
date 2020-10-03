@@ -127,7 +127,7 @@ void Game::draw_home(float x,float y,float w) {
     if (button(row(x+w*.53f+3,menu_y+4*step,w*.47f-3,height),"Settings")) {page(Page::settings);return;}
     const float right_edge=frame_.width-x;
     const float tile_w=std::min(225.f,frame_.width*.22f);
-    const auto tile=row(right_edge-tile_w,h*.67f,tile_w,70);
+    const auto tile=row(right_edge-tile_w,h*.80f,tile_w,70);
     rectangle(tile,color(0x152524,195));edge(tile,border);
     text(fonts_.label,"COAST / ASPHALT",tile.x+15,tile.y+12,13,brass);
     text(fonts_.regular,tracks_.front().course().name,tile.x+15,tile.y+32,21,cream);

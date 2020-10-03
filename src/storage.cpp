@@ -84,22 +84,26 @@ unsigned Profile::post_result(std::size_t round,const Race& race) {
     unsigned medal=1;
     if (entry.outcome==Outcome::finished) {
         medal=time<=event.target?(position==1?3u:2u):1u;
-        if (std::isfinite(entry.best_lap)||event.format==Format::stage) {
-            const double best=std::isfinite(entry.best_lap)?entry.best_lap:time;
-            const std::string car(vehicles()[entry.car].id);
-            const int wet=static_cast<int>(std::round(race.rules().wetness*100));
-            const auto found=std::ranges::find_if(records,[&](const Record& r){
-                return r.track==event.track&&r.car==car&&r.format==event.format&&r.wetness==wet;
-            });
-            if (found!=records.end()) found->seconds=std::min(found->seconds,best);
-            else if (records.size()<max_records) records.push_back({std::string(event.track),car,event.format,wet,best});
-        }
+        add_record(race);
     }
     if (medals[round]<medal) {
         credits+=35*(medal-medals[round]);
         medals[round]=medal;
     }
     return medal;
+}
+void Profile::add_record(const Race& race) {
+    const auto& entry=race.player();
+    if (entry.outcome!=Outcome::finished||entry.penalty>0||!std::isfinite(entry.best_lap)) return;
+    const auto& track=race.track().course().id;
+    const auto car=vehicles()[entry.car].id;
+    const auto format=race.rules().format;
+    const auto wet=static_cast<int>(std::round(race.rules().wetness*100));
+    const auto found=std::ranges::find_if(records,[&](const Record& r){
+        return r.track==track&&r.car==car&&r.format==format&&r.wetness==wet;
+    });
+    if (found!=records.end()) found->seconds=std::min(found->seconds,entry.best_lap);
+    else if (records.size()<max_records) records.push_back({track,std::string(car),format,wet,entry.best_lap});
 }
 void atomic_write(const std::filesystem::path& path,const std::function<void(std::ostream&)>& write) {
     if (path.has_parent_path()) std::filesystem::create_directories(path.parent_path());
@@ -204,6 +208,10 @@ RecordedControl RecordedControl::from(Control c) {
 Control RecordedControl::to_control() const {
     return {throttle/4096.,brake/4096.,steer/4096.,static_cast<bool>(buttons&1),static_cast<bool>(buttons&2),
             static_cast<bool>(buttons&4),static_cast<bool>(buttons&8),static_cast<bool>(buttons&16)};
+}
+std::filesystem::path ghost_path(const std::filesystem::path& root,std::string_view track,std::size_t car,double wetness) {
+    const int wet=static_cast<int>(std::round(unit(wetness)*100));
+    return root/"ghosts"/(std::string(track)+"-"+std::string(vehicles()[car].id)+"-"+std::to_string(wet)+".replay");
 }
 Replay replay_header(const Race& r,int grid) {
     Replay replay;
