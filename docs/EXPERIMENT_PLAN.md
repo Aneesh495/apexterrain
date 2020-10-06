@@ -17,3 +17,8 @@ The reference host is an Apple M2 MacBook Air, arm64, eight CPU cores, ten GPU c
 The fixed AI uses a centerline, fixed speed target and the same steering controller, tire models, assists and chassis as the planner. The pair is the independent unit. Exclude neither failures nor penalties from completion counts. Compute the time effect for jointly finished pairs and give the denominator. Race entrants are correlated within a heat. Report both heat and entrant counts.
 
 The diagnostic profile runs 12 paired sessions, 12 races and 120 simulated soak seconds. It has distinct run identities. The full CPU workload allows 25 minutes per long command and a 400 MB evidence allowance. Preserve completed rows from an interruption and retain its actual status. Budget caps are checked before the full run. The project does not claim permissioned vehicle calibration from synthetic or zero-data cases.
+
+
+## Version 2 amendment
+
+The first full run remains preserved. Version 2 adds an independently authored synthetic tire response table and its bounded grid fit. Ten fit samples and six frozen interpolation probes measure normalized-force RMSE. The target is below 0.015 on the synthetic holdout and lower than the brush response. The fit compares against authored design targets and cannot establish real-tire calibration. UI changes address constrained-space overlap and preserve per-car ghosts. AI and full workload thresholds, splits and stopping rules stay fixed.

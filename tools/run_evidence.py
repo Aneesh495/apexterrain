@@ -187,6 +187,7 @@ def main():
             return code==0
 
         if run("build",["make","-j","4","build"],240):
+            run("tire-fit",[os.sys.executable,"tools/fit_tire.py"])
             for name in ("physics","test"):
                 run(name,["make","physics-check" if name=="physics" else "test"])
             for name,method,count in [

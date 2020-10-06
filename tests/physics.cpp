@@ -77,6 +77,33 @@ void physics() {
     for (int i=0;i<22;++i) step_vehicle(split_car,s,{},Control{0,1,0},split,.7);
     check("split mu distinguishes contact patches",split_car.wheels[0].grip>split_car.wheels[1].grip+.06);
     check("split mu vehicle stays finite",finite(split_car)&&split_car.speed()<26);
+    const auto ramp=fixture(Surface::asphalt,Surface::asphalt,0,.11);
+    auto zero_roll=s, stiff_roll=s;
+    zero_roll.antiroll=0;stiff_roll.antiroll=14500;
+    auto soft=place_vehicle(zero_roll,ramp,55,0,0);
+    soft.orientation={};
+    auto stiff=soft;
+    step_vehicle(soft,zero_roll,{},Control{},ramp,0,tick_seconds,1);
+    step_vehicle(stiff,stiff_roll,{},Control{},ramp,0,tick_seconds,1);
+    check("antiroll transfers one-tick axle load",std::abs(stiff.wheels[0].load-stiff.wheels[1].load)>
+          std::abs(soft.wheels[0].load-soft.wheels[1].load)+500);
+    auto curb=place_vehicle(s,track,85,8.9,0);
+    for (int i=0;i<60;++i) step_vehicle(curb,s,{},Control{.35,0,.33},track,0);
+    check("curb traversal stays finite and respects bump travel",finite(curb)&&std::ranges::all_of(
+          curb.wheels,[&](const Wheel& w){return w.compression>=0&&w.compression<=s.travel;}));
+    auto driven=place_vehicle(vehicles()[7],track,40,0,1);
+    bool traction_pulse=false;
+    for (int i=0;i<125;++i) {
+        step_vehicle(driven,vehicles()[7],{},Control{1,0,0},track,1);
+        for (const auto& w:driven.wheels) traction_pulse|=w.tcs_active;
+    }
+    check("wet launch exercises TCS and positive engine work",traction_pulse&&driven.energy.engine>1000&&
+          driven.fuel<vehicles()[7].tank&&driven.energy.tire>0&&driven.energy.drag>0);
+    auto dragcar=place_vehicle(s,track,55,0,0);
+    dragcar.position.y+=40;
+    spin(dragcar,s,40);
+    step_vehicle(dragcar,s,{},Control{},track,0,tick_seconds,1);
+    check("analytic first-tick aero loss",near(dragcar.energy.drag,.5*1.225*s.drag_area*40*40*40*tick_seconds,1e-9));
     auto reverse=place_vehicle(s,track,60,0,0);
     for (int i=0;i<240;++i) step_vehicle(reverse,s,{},Control{.75,0,0,true},track,0);
     check("physical reverse",reverse.gear==-1&&reverse.velocity.z<-.8);

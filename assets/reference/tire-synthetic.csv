@@ -1,0 +1,17 @@
+demand,normalized_force,split
+0.00,0.000,fit
+0.12,0.180,fit
+0.26,0.385,fit
+0.44,0.590,fit
+0.68,0.770,fit
+1.00,0.920,fit
+1.40,0.982,fit
+2.05,0.998,fit
+3.20,0.970,fit
+5.00,0.938,fit
+0.19,0.290,holdout
+0.56,0.690,holdout
+1.20,0.949,holdout
+1.70,0.995,holdout
+2.60,0.986,holdout
+4.10,0.953,holdout
