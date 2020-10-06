@@ -1,4 +1,5 @@
 #include "apex/vehicle.hpp"
+#include "apex/tire_reference.hpp"
 
 namespace apex {
 Slip measure_slip(double rim,double along,double across) {
@@ -15,7 +16,7 @@ TireForce tire_force(const TireQuery& q) {
     // The fitted variant uses a synthetic normalized force curve, with no road data.
     const double saturation=q.law==TireLaw::brush
         ? 1-std::pow(1-unit(demand/3),3)
-        : 1.0*std::sin(1.36*std::atan(1.18*demand));
+        : std::sin(fitted_shape*std::atan(fitted_rate*demand));
     const double scale=cap*saturation/demand;
     return {x*scale,y*scale,cap};
 }

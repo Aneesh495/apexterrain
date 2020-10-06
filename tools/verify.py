@@ -168,6 +168,11 @@ def verify(directory, repo, ref, exe):
     check(commands and all(c["exit"] == 0 for c in commands if c["required"]), "required command failed")
     for name in ("physics", "test", "cook", "campaign", "profiles", "walkthrough", "pairs", "races", "ticks", "soak"):
         check(sum(c["name"] == name and c["exit"] == 0 for c in commands) == 1, f"missing required execution {name}")
+    if "assets/reference/tire-synthetic.csv" in source["inputs"]:
+        check(sum(c["name"] == "tire-fit" and c["exit"] == 0 for c in commands) == 1,"missing fitted tire comparison")
+        fit = json.loads((directory/"tire-fit.log").read_text())
+        check(fit["fit"] == 10 and fit["holdout"] == 6 and 0 < fit["holdout_rmse"] < .015
+              and fit["brush_holdout_rmse"]>fit["holdout_rmse"],"fitted tire synthetic comparison failed")
     full = run["profile"] == "full"
     check(sum(line.startswith("PASS ") for line in (directory/"physics.log").read_text().splitlines()) >= 24,
           "not enough numerical observations")

@@ -10,7 +10,7 @@ The analytical vertical equilibrium is `sum(Fz) = mg`. Pitch balance puts the fr
 
 Signed longitudinal slip is `(r omega - v_long) / max(2.2, |v_long|, .75 |r omega|)`. The lateral angle is evaluated using absolute longitudinal speed so side-force direction remains coherent in reverse. An exponential relaxation state filters the demand. A scalar compliance correction softens the longitudinal response before wheel reaction, and the applied torque cannot reverse the predicted rim/contact speed mismatch in one step.
 
-Both nonlinear response curves are constrained by the same load-sensitive circular envelope. Brush demand uses a cubic approach to saturation. The alternate synthetic variant uses a sinusoid of arctangent to reduce the force at very large slip. Its parameters are reference tuning values. No independent calibration dataset or statistical fit is attached. The road compound favours dry hard surfaces, gravel favours loose surfaces, and rain retains more hard-surface grip at high wetness. Excess heat and wear reduce effective grip.
+Both nonlinear response curves are constrained by the same load-sensitive circular envelope. Brush demand uses a cubic approach to saturation. The alternate synthetic variant uses a sinusoid of arctangent to reduce the force at very large slip. Its two constants are fitted to ten authored synthetic normalized-force targets. A six-point synthetic holdout measures interpolation error. This comparison establishes behavior on the design curve. Licensed road or rig measurements are unavailable. The road compound favours dry hard surfaces, gravel favours loose surfaces, and rain retains more hard-surface grip at high wetness. Excess heat and wear reduce effective grip.
 
 ## Contact sensitivity
 
