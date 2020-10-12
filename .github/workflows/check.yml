@@ -3,14 +3,6 @@ on:
   push:
   pull_request:
   workflow_dispatch:
-    inputs:
-      profile:
-        description: "Portable CPU workload to run"
-        type: choice
-        options:
-          - checks
-          - diagnostic
-        default: diagnostic
 permissions:
   contents: read
 concurrency:
@@ -22,12 +14,31 @@ jobs:
     timeout-minutes: 16
     steps:
       - uses: actions/checkout@v4
+      - name: Install diagram renderer
+        run: sudo apt-get update -q && sudo apt-get install -y graphviz
       - name: Core checks and deterministic domain path
         run: |
           make -j 4 headless test track-cook CXX=clang++
-          make campaign-smoke
+          make campaign-smoke docs
+          python3 tools/fit_tire.py
           build/apex-tool walkthrough build/walkthrough
           build/apex-tool verify-replay build/walkthrough/oxide-assisted.replay
       - name: Sanitized reference cases
         run: |
           make test BUILD=build-sanitized CXX=clang++ CXXFLAGS='-O1 -g -std=c++23 -Wall -Wextra -ffp-contract=off -fsanitize=address,undefined'
+  native-package:
+    runs-on: macos-26
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install native runtime dependency
+        run: brew install raylib
+      - name: Build and inspect arm64 bundle
+        run: |
+          make -j 4 build test
+          make release
+          unzip -t dist/gravel-circuit-0.1.0-macos-arm64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gravel-circuit-macos-arm64
+          path: dist/
