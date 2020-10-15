@@ -43,3 +43,11 @@ The courses, procedural geometry, car definitions and generated audio are author
 Raylib supplies platform graphics and audio, and its GLFW backend supplies window and input integration. See the distributed dependency notices. [Raylib notice](licenses/raylib.txt) · [GLFW notice](licenses/glfw.txt)
 
 Project Chrono describes distinct levels of fidelity for rigid, semi-empirical and flexible tires. The reference is taxonomic. No Chrono reproduction result is claimed. The FIA sporting rules informed the separation of qualification and event classifications. [Chrono vehicle module](https://api.projectchrono.org/group__vehicle.html) · [Chrono tire model manual](https://api.projectchrono.org/5.0.0/wheeled_tire.html) · [FIA rallycross sporting rules](https://www.fia.com/system/files/documents/2026_rallycross_sporting_regulations_-_clean.pdf)
+
+## Share a local ghost
+
+Copy a solo time-trial replay from your profile's `ghosts` directory. The other player can verify and install the file with the same preview revision. Imported ghosts are scoped to course, car and weather. An equal or quicker local record remains in place.
+
+```sh
+build/apex-tool import-ghost shared.replay "build/local-state"
+```
