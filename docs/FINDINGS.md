@@ -36,3 +36,9 @@ make verify EVIDENCE=evidence/full-02 EXPECTED=ebb714e4a5b10acb84303ea4b5bd51ac7
 The first full run predates the separated tire fit and constrained HUD correction. It is retained locally. Version 2 preserves the workload indices and thresholds. The reduced-order solver has no external calibration result or closed global work-energy residual.
 
 [Gate coverage](COVERAGE.md) · [Reference evidence archive](https://github.com/Aneesh495/apex-terrain/releases/tag/v0.1.0-preview)
+
+## Packaged input and graphics checks
+
+The extracted preview app was tested at its 850 by 530 minimum using keyboard-only navigation. Enter opened the championship. Down and Enter started the Club License event. Holding W moved the car and raised RPM. T displayed live wheel loads. Escape froze the race clock and opened pause. Restart reset the countdown, and V selected the bumper camera. The window closed afterward.
+
+The packaged Oxide probe was rerun at 1280 by 800 with reduced visual effects. Its saved replay bytes matched the full-effects capture. The p99 frame times were 17.238 ms with reduced effects and 17.245 ms with full effects. These are single runs and the difference is smaller than run-to-run variation. The matching input and result verify that the switch leaves this race unchanged. [Reduced-effects frame samples](observations/package-reduced-effects-frames.csv)
