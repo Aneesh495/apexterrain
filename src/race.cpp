@@ -134,6 +134,9 @@ void Race::recover(Entrant& e) {
     e.vehicle.fuel=current.fuel;
     e.vehicle.damage=unit(current.damage+.025);
     e.vehicle.energy=current.energy;
+    e.vehicle.audit=current.audit;
+    const auto& spec=vehicles()[e.car];
+    e.vehicle.audit.recovery+=kinetic_energy(e.vehicle,spec)-kinetic_energy(current,spec);
     for (std::size_t i=0;i<current.wheels.size();++i) {
         e.vehicle.wheels[i].wear=current.wheels[i].wear;
         e.vehicle.wheels[i].temperature=current.wheels[i].temperature;

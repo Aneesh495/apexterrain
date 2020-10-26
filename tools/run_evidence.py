@@ -61,13 +61,13 @@ def replace_replay(root, mutation):
     path.write_text("\n".join(rows)+"\n")
 
 
-def replace_traction(root):
+def mutate_telemetry(root, column, value):
     path = root/"walkthrough"/"oxide-assisted.csv"
     with path.open(newline="") as stream:
         reader = csv.DictReader(stream)
         rows = list(reader)
         fields = reader.fieldnames
-    rows[500]["fx_0"] = "5000000"
+    rows[500][column] = value
     with path.open("w",newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=fields)
         writer.writeheader()
@@ -91,7 +91,8 @@ def negative_controls(repo, root, ref, engine):
             f.write(b"extra bytes")
 
     controls = (
-        ("impossible-traction", replace_traction, True, "traction capacity"),
+        ("impossible-traction", lambda p: mutate_telemetry(p,"fx_0","5000000"), True, "traction capacity"),
+        ("unaccounted-work", lambda p: mutate_telemetry(p,"work_drive_j","700000000"), True, "kinetic energy balance"),
         ("fabricated-lap", lambda p: replace_replay(p,"lap"), True, "physical result"),
         ("skipped-gate", lambda p: replace_replay(p,"sector"), True, "physical result"),
         ("wrong-control", lambda p: replace_replay(p,"control"), True, "physical result"),
@@ -200,6 +201,9 @@ def main():
                 for tag,w,h in [("normal",1280,800),("constrained",850,530)]:
                     run(f"gpu-{tag}",[game,"--state",checkout/("gpu-state-"+tag),"--capture",out/"gpu"/tag,
                                       "--size",w,h],60)
+                if full:
+                    run("gpu-real-time",[game,"--state",checkout/"gpu-state-real-time","--capture",out/"gpu"/"real-time",
+                                         "--real-time-capture"],120)
         json_file(out/"ACCEPTANCE.json",{"status":"unverified","profile":args.profile,"failed_commands":failed,
                   "publication":"unverified","manual_full_campaign":"unverified","external_trace":"unverified"})
         write_manifest(out)
@@ -219,10 +223,10 @@ def main():
                     failed.append("negative controls")
         coverage={
             "G01":"passed" if checked else "unverified","G02":"passed" if checked else "unverified",
-            "G03":"passed" if checked else "unverified","G04":"unverified","G05":"unverified",
+            "G03":"passed" if checked else "unverified","G04":"passed" if checked else "unverified","G05":"passed" if checked else "unverified",
             "G06":"passed" if checked else "unverified","G07":"passed" if checked else "unverified",
             "G08":"passed" if checked else "unverified","G09":"passed" if checked and full else "unverified",
-            "G10":"passed" if checked else "unverified","G11":"unverified","G12":"unverified","G13":"unverified",
+            "G10":"passed" if checked else "unverified","G11":"unverified","G12":"unverified","G13":"passed" if checked and full and "real-time" in metrics["native"] else "unverified",
             "G14":"passed" if checked else "unverified","G15":"unverified","G16":"passed" if checked else "unverified",
         }
         json_file(out/"COVERAGE.json",coverage)

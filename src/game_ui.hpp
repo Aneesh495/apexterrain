@@ -45,7 +45,7 @@ struct LiveSample {
 
 class Game {
 public:
-    Game(std::filesystem::path state,std::filesystem::path capture);
+    Game(std::filesystem::path state,std::filesystem::path capture,bool real_time_capture);
     void loop();
 private:
     void page(Page);
@@ -71,6 +71,7 @@ private:
     void draw_overlay(bool result);
     void select_course(const Track&,double wetness);
     void export_workshop();
+    bool accelerated_capture() const { return !real_time_capture_&&capture_phase_>=5; }
     void pilot_capture(double dt);
     Control input(double dt);
     void emit_capture(const char* filename);
@@ -100,7 +101,7 @@ private:
     int free_mode_{},qual_grid_{},camera_{},binding_{-1},medal_{},capture_phase_{};
     double accumulator_{},steered_{},free_wetness_{-1},capture_time_{};
     std::string notice_,capture_pending_;
-    bool show_telemetry_{},resume_{},capture_exit_{},restart_{},persisted_result_{},pilot_{};
+    bool show_telemetry_{},resume_{},capture_exit_{},restart_{},persisted_result_{},pilot_{},real_time_capture_{};
     PursuitState pilot_state_;
 };
 }

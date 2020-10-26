@@ -15,8 +15,9 @@ void screenshot(const std::filesystem::path& file) {
     if (!saved) throw std::runtime_error("could not export render capture");
 }
 }
-Game::Game(std::filesystem::path state,std::filesystem::path capture)
-    :state_(std::move(state)),capture_(std::move(capture)),tracks_(load_tracks(asset_root()/"tracks")) {
+Game::Game(std::filesystem::path state,std::filesystem::path capture,bool real_time_capture)
+    :state_(std::move(state)),capture_(std::move(capture)),tracks_(load_tracks(asset_root()/"tracks")),
+     real_time_capture_(real_time_capture) {
     try { profile_=read_profile(state_/"career.save"); }
     catch (const std::exception& e) { notice_=std::string("Save needs recovery: ")+e.what(); }
     round_=std::min<std::size_t>(profile_.cleared(),events().size()-1);
@@ -45,7 +46,7 @@ void Game::loop() {
         }
         EndDrawing();
         if (frames&&race_&&race_->seconds()>=0&&page_==Page::race)
-            frames<<++frame_index<<','<<race_->seconds()<<','<<(capture_phase_>=5?"accelerated":"real-time")
+            frames<<++frame_index<<','<<race_->seconds()<<','<<(accelerated_capture()?"accelerated":"real-time")
                   <<','<<GetFrameTime()*1000<<','<<GetRenderWidth()<<','<<GetRenderHeight()<<','
                   <<race_->entrants().size()<<','<<profile_.settings.effects<<'\n';
     }
@@ -139,14 +140,13 @@ Control Game::input(double dt) {
     int id=-1;
     for (int i=0;i<4;++i) if (IsGamepadAvailable(i)) { id=i; break; }
     if (id>=0) {
-        const auto& s=profile_.settings;
-        const auto axis=[&](int n){return static_cast<double>(GetGamepadAxisMovement(id,n));};
-        const auto trigger=[&](int n){const double x=axis(n);return unit((x+1)*.5);};
-        const double raw=axis(s.steer_axis);
-        const double steering=std::copysign(unit((std::abs(raw)-s.deadzone)/(1-s.deadzone)),raw);
-        if (std::abs(steering)>.01) c.steer=steering;
-        c.throttle=std::max(c.throttle,trigger(s.throttle_axis));
-        c.brake=std::max(c.brake,trigger(s.brake_axis));
+        std::array<float,8> axes{};
+        const auto count=std::clamp(GetGamepadAxisCount(id),0,static_cast<int>(axes.size()));
+        for (int i=0;i<count;++i) axes[static_cast<std::size_t>(i)]=GetGamepadAxisMovement(id,i);
+        const auto analog=analog_control(profile_.settings,std::span(axes).first(count));
+        if (std::abs(analog.steer)>.01) c.steer=analog.steer;
+        c.throttle=std::max(c.throttle,analog.throttle);
+        c.brake=std::max(c.brake,analog.brake);
         c.recover|=IsGamepadButtonPressed(id,GAMEPAD_BUTTON_RIGHT_FACE_UP);
         c.reverse|=IsGamepadButtonDown(id,GAMEPAD_BUTTON_RIGHT_FACE_RIGHT);
         c.service|=IsGamepadButtonDown(id,GAMEPAD_BUTTON_RIGHT_FACE_LEFT);
@@ -233,7 +233,7 @@ void Game::update(double dt) {
         }
         if (IsKeyPressed(KEY_T)) show_telemetry_=!show_telemetry_;
         if (IsGamepadButtonPressed(0,GAMEPAD_BUTTON_MIDDLE_RIGHT)) {page(Page::pause);return;}
-        if (pilot_&&capture_phase_>=5) accumulator_+=std::max(dt,.30);
+        if (pilot_&&accelerated_capture()) accumulator_+=std::max(dt,.30);
         else accumulator_+=dt;
         auto c=input(dt);
         while (accumulator_>=tick_seconds&&page_==Page::race) {
@@ -287,12 +287,14 @@ int main(int argc,char** argv) {
         std::filesystem::path state=configured?configured:"build/local-state";
         std::filesystem::path capture;
         int w=1280,h=800;
+        bool real_time_capture=false;
         for (int i=1;i<argc;++i) {
             const std::string flag=argv[i];
             if (flag=="--capture"&&i+1<argc) capture=std::filesystem::absolute(argv[++i]);
+            else if (flag=="--real-time-capture") real_time_capture=true;
             else if (flag=="--state"&&i+1<argc) state=std::filesystem::absolute(argv[++i]);
             else if (flag=="--size"&&i+2<argc) {w=std::stoi(argv[++i]);h=std::stoi(argv[++i]);}
-            else throw std::runtime_error("usage: gravel-circuit [--state directory] [--capture directory] [--size width height]");
+            else throw std::runtime_error("usage: gravel-circuit [--state directory] [--capture directory] [--size width height] [--real-time-capture]");
         }
         SetTraceLogLevel(LOG_WARNING);
         SetConfigFlags(FLAG_WINDOW_RESIZABLE|FLAG_MSAA_4X_HINT);
@@ -301,7 +303,7 @@ int main(int argc,char** argv) {
         SetExitKey(KEY_NULL);
         SetWindowMinSize(850,530);
         {
-            Game game(state,capture);
+            Game game(state,capture,real_time_capture);
             game.loop();
         }
         CloseWindow();

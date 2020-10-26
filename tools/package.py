@@ -10,7 +10,7 @@ import shutil
 import subprocess
 import tempfile
 
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 BUILD_NAME = "Gravel Circuit.app"
 LAUNCHER = """#!/bin/sh
 set -eu
@@ -63,7 +63,7 @@ def main():
         values={"CFBundleDevelopmentRegion":"en","CFBundleExecutable":"GravelCircuit",
             "CFBundleIdentifier":"org.apexterrain.gravelcircuit","CFBundleName":"Gravel Circuit",
             "CFBundleDisplayName":"Gravel Circuit","CFBundlePackageType":"APPL","CFBundleInfoDictionaryVersion":"6.0",
-            "CFBundleVersion":"1","CFBundleShortVersionString":VERSION,"LSMinimumSystemVersion":"26.0",
+            "CFBundleVersion":"2","CFBundleShortVersionString":VERSION,"LSMinimumSystemVersion":"26.0",
             "NSHighResolutionCapable":True,"NSHumanReadableCopyright":"Original game by the Apex Terrain contributors"}
         with (contents/"Info.plist").open("wb") as stream:
             plistlib.dump(values,stream)
