@@ -38,6 +38,13 @@ struct Wheel {
     Surface material{Surface::grass};
     bool touching{}, abs_active{}, tcs_active{};
 };
+struct EnergyAudit {
+    double drive{},brakes{},wheel_contact{},wheel_limit{};
+    double gravity{},aero{},ground{},stability{},barrier{};
+    double angular_damping{},integration{},pair{},recovery{};
+    double absolute_error{};
+    double work() const;
+};
 struct Energy {
     double engine{},brakes{},drag{},tire{},collision{};
 };
@@ -49,6 +56,7 @@ struct Vehicle {
     double shift_time{}, airborne{};
     int gear{1};
     Energy energy;
+    EnergyAudit audit;
     double speed() const { return length(velocity); }
     Vec forward() const { return orientation.rotate({0,0,1}); }
 };
@@ -71,5 +79,6 @@ Vehicle place_vehicle(const VehicleSpec&,const Track&,double s,double offset,dou
 void step_vehicle(Vehicle&,const VehicleSpec&,const Tune&,Control,const Track&,double wetness,
                   double dt=tick_seconds,int substeps=2,bool traffic_wake=false);
 void resolve_vehicles(Vehicle&,const VehicleSpec&,Vehicle&,const VehicleSpec&);
+double kinetic_energy(const Vehicle&,const VehicleSpec&);
 bool finite(const Vehicle&);
 }

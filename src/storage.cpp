@@ -4,6 +4,7 @@
 #include <fstream>
 #include <iomanip>
 #include <locale>
+#include <optional>
 #include <stdexcept>
 
 namespace apex {
@@ -125,12 +126,25 @@ void atomic_write(const std::filesystem::path& path,const std::function<void(std
         throw;
     }
 }
+Control analog_control(const Settings& s,std::span<const float> axes) {
+    const auto raw=[&](int index,bool invert)->std::optional<double> {
+        if (index<0||static_cast<std::size_t>(index)>=axes.size()||!std::isfinite(axes[index]))
+            return std::nullopt;
+        return clamp(axes[index],-1,1)*(invert?-1:1);
+    };
+    const auto pedal=[](std::optional<double> voltage) {return voltage?unit((*voltage+1)*.5):0.;};
+    const auto steering=raw(s.wheel?s.steer_axis:0,s.wheel&&s.invert_steer).value_or(0.);
+    const auto deadzone=clamp(s.deadzone,0,.75);
+    return {pedal(raw(s.wheel?s.throttle_axis:5,s.wheel&&s.invert_throttle)),
+            pedal(raw(s.wheel?s.brake_axis:4,s.wheel&&s.invert_brake)),
+            std::copysign(unit((std::abs(steering)-deadzone)/(1-deadzone)),steering)};
+}
 Profile read_profile(const std::filesystem::path& path) {
     if (!std::filesystem::exists(path)) return {};
     auto in=open_bounded(path,65536);
     expect(in,"APEX_SAVE");
     int version{};
-    require(static_cast<bool>(in>>version)&&(version==1||version==2||version==3),"unsupported save schema");
+    require(static_cast<bool>(in>>version)&&(version>=1&&version<=4),"unsupported save schema");
     Profile p;
     expect(in,"career");
     require(static_cast<bool>(in>>p.credits>>p.selected)&&p.credits<=10000&&p.selected<vehicles().size(),"invalid career");
@@ -166,13 +180,17 @@ Profile read_profile(const std::filesystem::path& path) {
                 &&s.brake_axis>=0&&s.brake_axis<=7,"invalid axis mapping");
         for (auto& k:s.keys) require(static_cast<bool>(in>>k)&&k>=32&&k<=348,"invalid key binding");
     }
+    if (version>=4) {
+        expect(in,"axis_polarity");
+        require(static_cast<bool>(in>>s.invert_steer>>s.invert_throttle>>s.invert_brake),"invalid axis polarity");
+    }
     if (!p.unlocked(p.selected)) p.selected=0;
     require_end(in);
     return p;
 }
 void write_profile(const std::filesystem::path& path,const Profile& p) {
     atomic_write(path,[&](std::ostream& out) {
-        out<<"APEX_SAVE 3\ncareer "<<p.credits<<' '<<p.selected;
+        out<<"APEX_SAVE 4\ncareer "<<p.credits<<' '<<p.selected;
         for (const auto m:p.medals) out<<' '<<m;
         const auto& s=p.settings;
         out<<"\nsettings "<<s.volume<<' '<<s.deadzone<<' '<<s.difficulty<<' '<<s.effects<<' '
@@ -187,7 +205,7 @@ void write_profile(const std::filesystem::path& path,const Profile& p) {
             out<<r.track<<' '<<r.car<<' '<<static_cast<int>(r.format)<<' '<<r.wetness<<' '<<r.seconds<<'\n';
         out<<"input "<<s.wheel<<' '<<s.steer_axis<<' '<<s.throttle_axis<<' '<<s.brake_axis;
         for (int k:s.keys) out<<' '<<k;
-        out<<'\n';
+        out<<"\naxis_polarity "<<s.invert_steer<<' '<<s.invert_throttle<<' '<<s.invert_brake<<'\n';
     });
 }
 std::filesystem::path asset_root() {
@@ -292,7 +310,9 @@ void telemetry_header(std::ostream& out) {
     out<<"tick,t,track,car,format,weather,x,y,z,vx,vy,vz,speed,a_long,a_lat,rpm,gear,fuel,damage,throttle,brake,steer,progress,gate,lap,outcome,total_engine,total_brake,total_drag,total_tire,total_collision";
     for (int i=0;i<4;++i) out<<",load_"<<i<<",grip_"<<i<<",slip_"<<i<<",angle_"<<i<<",fx_"<<i<<",fy_"<<i
                              <<",wheel_"<<i<<",temp_"<<i<<",wear_"<<i<<",abs_"<<i<<",tcs_"<<i<<",material_"<<i;
-    out<<'\n';
+    out<<",wx_body,wy_body,wz_body,kinetic_j,work_drive_j,work_brakes_j,work_wheel_contact_j,work_wheel_limit_j,"
+         "work_gravity_j,work_aero_j,work_ground_j,work_stability_j,work_barrier_j,"
+         "work_angular_damping_j,work_integration_j,work_pair_j,work_recovery_j,audit_absolute_error_j\n";
 }
 void telemetry_sample(std::ostream& out,const Race& race,std::size_t index) {
     const auto& e=race.entrants().at(index);
@@ -307,6 +327,11 @@ void telemetry_sample(std::ostream& out,const Race& race,std::size_t index) {
     for (const auto& w:v.wheels) out<<','<<w.load<<','<<w.grip<<','<<w.slip<<','<<w.angle<<','<<w.fx<<','<<w.fy
                                   <<','<<w.omega<<','<<w.temperature<<','<<w.wear<<','<<w.abs_active<<','<<w.tcs_active
                                   <<','<<surface_name(w.material);
-    out<<'\n';
+    const auto& audit=v.audit;
+    const auto body_rate=v.orientation.inverse(v.angular);
+    out<<','<<body_rate.x<<','<<body_rate.y<<','<<body_rate.z<<','<<kinetic_energy(v,vehicles()[e.car])<<','<<audit.drive<<','<<audit.brakes
+       <<','<<audit.wheel_contact<<','<<audit.wheel_limit<<','<<audit.gravity<<','<<audit.aero
+       <<','<<audit.ground<<','<<audit.stability<<','<<audit.barrier<<','<<audit.angular_damping
+       <<','<<audit.integration<<','<<audit.pair<<','<<audit.recovery<<','<<audit.absolute_error<<'\n';
 }
 }

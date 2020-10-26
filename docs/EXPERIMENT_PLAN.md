@@ -22,3 +22,12 @@ The diagnostic profile runs 12 paired sessions, 12 races and 120 simulated soak 
 ## Version 2 amendment
 
 The first full run remains preserved. Version 2 adds an independently authored synthetic tire response table and its bounded grid fit. Ten fit samples and six frozen interpolation probes measure normalized-force RMSE. The target is below 0.015 on the synthetic holdout and lower than the brush response. The fit compares against authored design targets and cannot establish real-tire calibration. UI changes address constrained-space overlap and preserve per-car ghosts. AI and full workload thresholds, splits and stopping rules stay fixed.
+
+
+## Version 3 work, contact and native timing
+
+All prior workloads keep their seeds, counts and bounds. A new mechanical check independently reconstructs translational, rotational and wheel kinetic energy from telemetry and fixed vehicle inertias. All races start from rest. The signed work terms must account for kinetic energy within 0.002 J at every sampled tick. A separate accumulated absolute integration residual is also limited to 0.002 J. An altered drive-work row must be rejected even with a recomputed manifest.
+
+The flat drop reference uses ballistic motion followed by closed-form, compression-only suspension motion. At 22 ticks and eight substeps the allowed height and speed errors are 1.5 mm and 0.020 m/s. The flat wall reference enters the saturated barrier regime at 52 m/s with the wheels unloaded. The 12-tick endpoint must agree within 12 mm and 0.125 m/s. These are independent calculations for the simplified model. External calibration remains a separate task.
+
+In addition to the two viewport captures, the full profile runs one 1280 by 800 native wet race at real-time speed from green light to the result. It requires at least 3,000 real-time presentation samples and p99 frame time below 20 ms. Record the maximum as well as percentiles. The registered two-hour headless workload still counts simulated time.

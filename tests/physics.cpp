@@ -1,6 +1,8 @@
 #include "apex/storage.hpp"
+#include "contact_reference.hpp"
 #include <fstream>
 #include <iostream>
+#include <limits>
 #include <stdexcept>
 
 namespace {
@@ -32,9 +34,45 @@ double integration_error(int substeps,const Track& track,const VehicleSpec& s) {
     const double drop=v.position.y-(s.cg_height+40);
     return std::abs(drop+gravity*.125);
 }
+void contact_references(const Track& track,VehicleSpec s) {
+    s.front_weight=.5;
+    s.antiroll=s.camber=s.toe=s.drag_area=s.lift_area=0;
+    const double contact_height=s.cg_height+.10, drop=.08;
+    const double duration=22*tick_seconds;
+    const auto exact=reference::landing(duration,drop,contact_height,gravity,s.mass,4*s.spring,4*s.damper);
+    const auto land=[&](int substeps) {
+        auto car=place_vehicle(s,track,75,0,0);
+        car.position.y=contact_height+drop;
+        for (int i=0;i<22;++i) step_vehicle(car,s,{},Control{},track,0,tick_seconds,substeps);
+        return car;
+    };
+    const auto coarse=land(2),fine=land(8);
+    const auto height_error=std::abs(fine.position.y-exact.height);
+    const auto speed_error=std::abs(fine.velocity.y-exact.velocity);
+    std::cout<<"REF landing_height_error_m="<<height_error<<" landing_speed_error_mps="<<speed_error<<'\n';
+    check("flat landing matches the closed-form compression phase",height_error<.0015&&speed_error<.020&&total_load(fine)>0);
+    check("landing height converges under smaller steps",height_error<std::abs(coarse.position.y-exact.height));
+
+    auto wall=place_vehicle(s,track,90,18.9,0);
+    wall.position.y+=.55;
+    wall.velocity={52,0,0};
+    const double hit_time=(19.4-18.9)/52;
+    const double remaining=12*tick_seconds-hit_time;
+    const double expected_speed=52-115*remaining;
+    const double expected_x=19.4+52*remaining-115*remaining*remaining*.5;
+    const auto before=kinetic_energy(wall,s);
+    for (int i=0;i<12;++i) step_vehicle(wall,s,{},Control{},track,0,tick_seconds,8);
+    std::cout<<"REF wall_position_error_m="<<std::abs(wall.position.x-expected_x)
+             <<" wall_speed_error_mps="<<std::abs(wall.velocity.x-expected_speed)<<'\n';
+    check("high-speed wall encounter matches a piecewise analytic reference",
+          near(wall.position.x,expected_x,.012)&&near(wall.velocity.x,expected_speed,.125)&&wall.damage>0);
+    check("barrier work closes the impact balance",wall.audit.barrier<0&&
+          near(kinetic_energy(wall,s)-before,wall.audit.work(),1e-6));
+}
 void physics() {
     const auto s=vehicles()[0];
     const auto track=fixture();
+    contact_references(track,s);
     check("right-handed basis",dot(cross({1,0,0},up),{0,0,1})==1);
     check("positive yaw turns right",Quaternion::yaw(pi/2).rotate({0,0,1}).x>.99999);
     check("quaternion inverse",length(Quaternion::yaw(.7).inverse(Quaternion::yaw(.7).rotate({4,2,1}))-Vec{4,2,1})<1e-12);
@@ -99,6 +137,9 @@ void physics() {
     }
     check("wet launch exercises TCS and positive engine work",traction_pulse&&driven.energy.engine>1000&&
           driven.fuel<vehicles()[7].tank&&driven.energy.tire>0&&driven.energy.drag>0);
+    check("driven wheel work and chassis work close the launch balance",
+          driven.audit.drive>0&&driven.audit.aero<0&&driven.audit.absolute_error<1e-6&&
+          near(kinetic_energy(driven,vehicles()[7]),driven.audit.work(),1e-6));
     auto dragcar=place_vehicle(s,track,55,0,0);
     dragcar.position.y+=40;
     spin(dragcar,s,40);
@@ -156,6 +197,8 @@ void physics() {
     auto b=place_vehicle(s,track,21.6,0,0);
     a.velocity={0,0,10};
     resolve_vehicles(a,s,b,s);
+    check("pair work reconciles both kinetic energies",
+          near(a.audit.pair+b.audit.pair,kinetic_energy(a,s)+kinetic_energy(b,s)-.5*s.mass*100,1e-7));
     check("collision momentum",near(a.velocity.z+b.velocity.z,10,1e-12));
     check("collision dissipates kinetic energy",a.damage>0&&b.energy.collision>0&&
           a.velocity.z*a.velocity.z+b.velocity.z*b.velocity.z<100);
@@ -164,6 +207,24 @@ void physics() {
     check("swept checkpoint interpolation",track.crosses(g,g.center-g.tangent*2,g.center+g.tangent,&fraction)&&near(fraction,2./3,1e-12));
     check("reject reverse and off-width checkpoint",!track.crosses(g,g.center+g.tangent,g.center-g.tangent)&&
           !track.crosses(g,g.center+Vec{14,0,-2},g.center+Vec{14,0,2}));
+}
+void inputs() {
+    Settings settings;
+    const std::array<float,6> gamepad{.5f,0,0,0,-1,1};
+    auto normal=analog_control(settings,gamepad);
+    check("standard gamepad uses centered steering and independent triggers",
+          near(normal.steer,(.5-.13)/.87,1e-12)&&normal.throttle==1&&normal.brake==0);
+    settings.steer_axis=2;settings.throttle_axis=1;settings.brake_axis=0;
+    settings.invert_steer=true;settings.invert_throttle=true;
+    check("disabled wheel mapping leaves the standard gamepad unchanged",analog_control(settings,gamepad).throttle==1);
+    settings.wheel=true;
+    const std::array<float,3> wheel{-1,-1,.7f};
+    auto inverted=analog_control(settings,wheel);
+    check("wheel mapping inverts steering and throttle without applying brake",
+          inverted.steer<-.60&&inverted.throttle==1&&inverted.brake==0);
+    const std::array<float,1> incomplete{std::numeric_limits<float>::quiet_NaN()};
+    auto missing=analog_control(settings,incomplete);
+    check("missing and nonfinite axes stay neutral",missing.throttle==0&&missing.brake==0&&missing.steer==0);
 }
 void integration(const std::filesystem::path& tmp) {
     const auto tracks=load_tracks(asset_root()/"tracks");
@@ -193,10 +254,13 @@ void integration(const std::filesystem::path& tmp) {
     try {replay_race(log,t);} catch (const std::exception&) {rejected=true;}
     check("replay semantic rejection",rejected);
     Race reset(t,{Format::trial,1,1,0,.57,1,false},0);
-    for (int i=0;i<361;++i) reset.step();
+    for (int i=0;i<650;++i) reset.step(Control{.throttle=.8});
     const auto previous=reset.player().next_gate;
+    const auto erased=kinetic_energy(reset.player().vehicle,vehicles()[0]);
     reset.step(Control{.recover=true});
     check("recovery adds penalty with no sector advance",reset.player().next_gate==previous&&reset.player().penalty==5);
+    check("recovery work reconciles the discarded motion",erased>100&&near(reset.player().vehicle.audit.recovery,-erased,1e-6)&&
+          near(reset.player().vehicle.audit.work(),0,1e-6));
     const auto path=tmp/"old.save";
     {
         std::ofstream out(path);
@@ -207,6 +271,14 @@ void integration(const std::filesystem::path& tmp) {
     const auto migrated=read_profile(tmp/"migrated.save");
     check("v1 save upgrades with progression",migrated.cleared()==2&&migrated.points()==5&&migrated.credits==222&&
           migrated.settings.keys[0]==87);
+    auto wheel_profile=migrated;
+    wheel_profile.settings.wheel=true;
+    wheel_profile.settings.invert_steer=true;
+    wheel_profile.settings.invert_brake=true;
+    write_profile(tmp/"wheel.save",wheel_profile);
+    const auto saved_wheel=read_profile(tmp/"wheel.save").settings;
+    check("profile v4 persists wheel polarity",saved_wheel.wheel&&saved_wheel.invert_steer&&
+          saved_wheel.invert_brake&&!saved_wheel.invert_throttle);
     {
         std::ofstream out(path,std::ios::app);
         out<<"corrupt\n";
@@ -219,6 +291,7 @@ void integration(const std::filesystem::path& tmp) {
 int main(int argc,char** argv) {
     try {
         physics();
+        inputs();
         if (argc>1) integration(argv[1]);
         std::cout<<passes<<" passed, "<<failures<<" failed\n";
         return failures?1:0;

@@ -7,8 +7,10 @@ struct Settings {
     double volume{.45}, deadzone{.13}, difficulty{.57};
     bool effects{true}, shake{true}, large_text{}, wheel{};
     int throttle_axis{5},brake_axis{4},steer_axis{0};
+    bool invert_throttle{}, invert_brake{}, invert_steer{};
     std::array<int,7> keys{87,83,65,68,82,69,67};
 };
+Control analog_control(const Settings&,std::span<const float> axes);
 struct Record {
     std::string track,car;
     Format format{Format::trial};

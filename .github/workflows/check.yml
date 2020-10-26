@@ -37,7 +37,7 @@ jobs:
         run: |
           make -j 4 build test
           make release
-          unzip -t dist/gravel-circuit-0.1.0-macos-arm64.zip
+          unzip -t dist/gravel-circuit-*-macos-arm64.zip
       - uses: actions/upload-artifact@v4
         with:
           name: gravel-circuit-macos-arm64

@@ -14,6 +14,10 @@ Vec inertia(const VehicleSpec& s) {
             s.mass*(std::pow(s.wheelbase+1.02,2)+s.track*s.track)/12,
             s.mass*(s.track*s.track+.53)/8};
 }
+double rotational_energy(Vec omega,Vec inertia) {
+    return .5*(inertia.x*omega.x*omega.x+inertia.y*omega.y*omega.y+inertia.z*omega.z*omega.z);
+}
+double wheel_energy(double omega,double inertia) { return .5*inertia*omega*omega; }
 double compound(const Tune& t,Surface material,double wetness) {
     const bool hard=material==Surface::asphalt||material==Surface::curb;
     switch (t.compound) {
@@ -54,6 +58,9 @@ void prepare_powertrain(Vehicle& v,const VehicleSpec& s,const Tune& tune,Control
 void substep(Vehicle& v,const VehicleSpec& s,const Tune& t,Control c,const Track& track,
              double wetness,double dt,bool wake) {
     prepare_powertrain(v,s,t,c,dt);
+    const auto before=kinetic_energy(v,s);
+    EnergyAudit audit;
+    const Vec old_velocity=v.velocity, old_angular=v.angular;
     const Vec fwd=v.forward();
     const Vec local_velocity=v.orientation.inverse(v.velocity);
     const auto speed=v.speed();
@@ -61,8 +68,12 @@ void substep(Vehicle& v,const VehicleSpec& s,const Tune& t,Control c,const Track
     const double wake_factor=wake?.89:1.;
     const auto drag=v.velocity*(-.5*rho*s.drag_area*speed*wake_factor);
     const auto lift=up*(-.5*rho*s.lift_area*speed*speed*wake_factor);
-    Vec force=Vec{0,-s.mass*gravity,0}+drag+lift;
-    Vec moment=cross(v.orientation.rotate({0,0,-.14}),lift);
+    const Vec weight{0,-s.mass*gravity,0};
+    Vec force=weight+drag+lift;
+    const Vec aero_moment=cross(v.orientation.rotate({0,0,-.14}),lift);
+    Vec moment=aero_moment;
+    Vec ground_force,ground_moment,barrier_force,barrier_moment;
+    double stability_moment=0;
     v.energy.drag+=-dot(v.velocity,drag)*dt;
     const double ratio=ratio_for(v.gear,s.final_drive*t.final_scale);
     const double combustion=engine_torque(s,v.engine_rpm)*v.throttle_lag*(1-v.damage*.55)*(v.fuel>0);
@@ -145,13 +156,21 @@ void substep(Vehicle& v,const VehicleSpec& s,const Tune& t,Control c,const Track
         const double slip_speed=free_omega*s.wheel_radius-along;
         if (w.fx*slip_speed<=0) w.fx=0;
         else w.fx=std::copysign(std::min(std::abs(w.fx),std::abs(slip_speed)/inertial),w.fx);
-        w.omega=clamp(free_omega-w.fx*s.wheel_radius/s.wheel_inertia*dt,-max_angular,max_angular);
+        const auto unconstrained=free_omega-w.fx*s.wheel_radius/s.wheel_inertia*dt;
+        w.omega=clamp(unconstrained,-max_angular,max_angular);
+        audit.drive+=drive_torque*dt*(old_omega+omega_before_brake)*.5;
+        audit.brakes+=(free_omega-omega_before_brake)*s.wheel_inertia*(free_omega+omega_before_brake)*.5;
+        audit.wheel_contact-=w.fx*s.wheel_radius*dt*(free_omega+unconstrained)*.5;
+        audit.wheel_limit+=wheel_energy(w.omega,s.wheel_inertia)-wheel_energy(unconstrained,s.wheel_inertia);
         w.rotation=std::remainder(w.rotation+w.omega*dt,2*pi);
         w.hub=a.mount+up*(w.touching?a.ground.height+s.wheel_radius-a.mount.y:-std::min(.15,w.travel));
         const double roll_resistance=w.load*.017*std::tanh(along*.8);
         const auto reaction=a.ground.normal*w.load+heading*(w.fx-roll_resistance)+across*w.fy;
         force+=reaction;
-        moment+=cross(a.lever,reaction);
+        const auto reaction_moment=cross(a.lever,reaction);
+        moment+=reaction_moment;
+        ground_force+=reaction;
+        ground_moment+=reaction_moment;
         const double dissipation=std::max(0.,w.fx*(w.omega*s.wheel_radius-along)-w.fy*lateral);
         v.energy.tire+=(dissipation+roll_resistance*along)*dt;
         v.energy.brakes+=std::abs(omega_before_brake-free_omega)*s.wheel_inertia*
@@ -161,14 +180,17 @@ void substep(Vehicle& v,const VehicleSpec& s,const Tune& t,Control c,const Track
     }
     if (t.stability&&contacts>=2&&speed>8) {
         const double target=std::tan(steer)*local_velocity.z/s.wheelbase;
-        moment.y+=clamp((target-v.angular.y)*s.mass*.36,-s.mass*1.05,s.mass*1.05);
+        stability_moment=clamp((target-v.angular.y)*s.mass*.36,-s.mass*1.05,s.mass*1.05);
+        moment.y+=stability_moment;
     }
     v.airborne=contacts==0?v.airborne+dt:0;
     const auto bodyground=track.ground(v.position,wetness);
     const double belly=bodyground.height-v.position.y+.26;
     if (belly>0) {
         const double impact=std::max(0.,-dot(v.velocity,bodyground.normal));
-        force+=bodyground.normal*s.mass*clamp(belly*85+impact*10,0,100);
+        const auto belly_force=bodyground.normal*s.mass*clamp(belly*85+impact*10,0,100);
+        force+=belly_force;
+        barrier_force+=belly_force;
         v.damage=unit(v.damage+impact*dt*.08);
         v.energy.collision+=impact*impact*s.mass*dt;
     }
@@ -179,7 +201,10 @@ void substep(Vehicle& v,const VehicleSpec& s,const Tune& t,Control c,const Track
         const double incoming=std::max(0.,-dot(v.velocity,toward));
         const auto barrier=toward*(s.mass*std::min(115.,(p.error-p.point.half_width-9.4)*8+incoming*24));
         force+=barrier;
-        moment+=cross(v.orientation.rotate({0,-.09,local_velocity.z>0?.45:-.45}),barrier)*.31;
+        const auto wall_moment=cross(v.orientation.rotate({0,-.09,local_velocity.z>0?.45:-.45}),barrier)*.31;
+        moment+=wall_moment;
+        barrier_force+=barrier;
+        barrier_moment+=wall_moment;
         v.damage=unit(v.damage+incoming*dt*.032);
         v.energy.collision+=incoming*length(barrier)*dt;
     }
@@ -191,11 +216,50 @@ void substep(Vehicle& v,const VehicleSpec& s,const Tune& t,Control c,const Track
     const auto I=inertia(s);
     const auto w=v.orientation.inverse(v.angular);
     const auto angular_momentum=Vec{I.x*w.x,I.y*w.y,I.z*w.z};
-    const auto torque=v.orientation.inverse(moment)-cross(w,angular_momentum);
+    const auto gyroscopic=-cross(w,angular_momentum);
+    const auto torque=v.orientation.inverse(moment)+gyroscopic;
     v.angular+=v.orientation.rotate({torque.x/I.x,torque.y/I.y,torque.z/I.z})*dt;
+    const auto mid_velocity=(old_velocity+v.velocity)*.5;
+    const auto mid_angular=(old_angular+v.angular)*.5;
+    const auto work=[&](Vec applied_force,Vec applied_moment) {
+        return dt*(dot(applied_force,mid_velocity)+dot(applied_moment,mid_angular));
+    };
+    audit.gravity=work(weight,{});
+    audit.aero=work(drag+lift,aero_moment);
+    audit.ground=work(ground_force,ground_moment);
+    audit.stability=work({},{0,stability_moment,0});
+    audit.barrier=work(barrier_force,barrier_moment);
+    audit.integration=dt*dot(gyroscopic,v.orientation.inverse(mid_angular));
+    const auto pre_damping=rotational_energy(v.orientation.inverse(v.angular),I);
     v.angular=v.angular*std::exp(-dt*.42);
+    const auto pre_rotation=rotational_energy(v.orientation.inverse(v.angular),I);
+    audit.angular_damping=pre_rotation-pre_damping;
     v.orientation=v.orientation.integrate(v.angular,dt);
+    audit.integration+=rotational_energy(v.orientation.inverse(v.angular),I)-pre_rotation;
+    auto& sum=v.audit;
+    sum.absolute_error+=std::abs((kinetic_energy(v,s)-before)-audit.work());
+    sum.drive+=audit.drive;
+    sum.brakes+=audit.brakes;
+    sum.wheel_contact+=audit.wheel_contact;
+    sum.wheel_limit+=audit.wheel_limit;
+    sum.gravity+=audit.gravity;
+    sum.aero+=audit.aero;
+    sum.ground+=audit.ground;
+    sum.stability+=audit.stability;
+    sum.barrier+=audit.barrier;
+    sum.angular_damping+=audit.angular_damping;
+    sum.integration+=audit.integration;
 }
+}
+
+double EnergyAudit::work() const {
+    return drive+brakes+wheel_contact+wheel_limit+gravity+aero+ground+stability+barrier+
+           angular_damping+integration+pair+recovery;
+}
+double kinetic_energy(const Vehicle& v,const VehicleSpec& s) {
+    double energy=.5*s.mass*dot(v.velocity,v.velocity)+rotational_energy(v.orientation.inverse(v.angular),inertia(s));
+    for (const auto& w:v.wheels) energy+=wheel_energy(w.omega,s.wheel_inertia);
+    return energy;
 }
 
 Vehicle place_vehicle(const VehicleSpec& s,const Track& track,double distance,double offset,double wetness) {
@@ -233,8 +297,11 @@ void resolve_vehicles(Vehicle& a,const VehicleSpec& sa,Vehicle& b,const VehicleS
     if (closing<0) return;
     const double inv_mass=1/sa.mass+1/sb.mass;
     const double impulse=closing*1.06/inv_mass;
+    const auto old_a=a.velocity, old_b=b.velocity;
     a.velocity-=normal*(impulse/sa.mass);
     b.velocity+=normal*(impulse/sb.mass);
+    a.audit.pair-=impulse*dot(normal,(old_a+a.velocity)*.5);
+    b.audit.pair+=impulse*dot(normal,(old_b+b.velocity)*.5);
     const double loss=.5*closing*closing/inv_mass*(1-.06*.06);
     a.energy.collision+=loss*.5;
     b.energy.collision+=loss*.5;

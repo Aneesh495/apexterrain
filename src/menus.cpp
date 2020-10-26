@@ -228,9 +228,16 @@ void Game::draw_settings(float x,float y,float w) {
     }
     if (button(bx(1,6),"Wheel mode",flag(s.wheel))) {s.wheel=!s.wheel;persist();}
     if (s.wheel) {
-        if (button(bx(0,7),"Steer axis",std::to_string(s.steer_axis))) {s.steer_axis=(s.steer_axis+1)%8;persist();}
-        if (button(bx(1,7),"Throttle axis",std::to_string(s.throttle_axis))) {s.throttle_axis=(s.throttle_axis+1)%8;persist();}
-        if (button(bx(0,8),"Brake axis",std::to_string(s.brake_axis))) {s.brake_axis=(s.brake_axis+1)%8;persist();}
+        const auto axis=[&](int column,int line,std::string label,int& index,bool& inverted) {
+            if (button(bx(column,line),label,std::to_string(index)+(inverted?" INV":""))) {
+                index=(index+1)%8;
+                if (index==0) inverted=!inverted;
+                persist();
+            }
+        };
+        axis(0,7,"Steer axis",s.steer_axis,s.invert_steer);
+        axis(1,7,"Throttle axis",s.throttle_axis,s.invert_throttle);
+        axis(0,8,"Brake axis",s.brake_axis,s.invert_brake);
     }
 }
 void Game::draw_guide(float x,float y,float w) {

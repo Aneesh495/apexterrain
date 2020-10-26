@@ -58,8 +58,8 @@ stress: $(BUILD)/apex-tool
 	./$(BUILD)/apex-tool soak $(BUILD)/soak $(or $(SECONDS),7200)
 
 .PHONY: physics-check test
-$(BUILD)/physics-tests: $(CORE_OBJECTS) tests/physics.cpp
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(LDFLAGS) $^ -o $@
+$(BUILD)/physics-tests: $(CORE_OBJECTS) tests/physics.cpp tests/contact_reference.hpp
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(LDFLAGS) $(filter-out %.hpp,$^) -o $@
 physics-check: $(BUILD)/physics-tests
 	./$(BUILD)/physics-tests
 test: $(BUILD)/physics-tests
@@ -68,8 +68,8 @@ test: $(BUILD)/physics-tests
 .PHONY: acceptance verify
 acceptance:
 	python3 tools/run_evidence.py --profile "$(or $(PROFILE),diagnostic)" --run-id "$(RUN_ID)" $(GPU) $(if $(MACHINE_CAP_BYTES),--machine-cap "$(MACHINE_CAP_BYTES)")
-verify: $(BUILD)/apex-tool
-	python3 tools/verify.py "$(EVIDENCE)" --repo . --expected "$$(git rev-parse "$(or $(EXPECTED),HEAD)")" --engine "$(BUILD)/apex-tool"
+verify:
+	python3 tools/verify.py "$(EVIDENCE)" --repo . --expected "$$(git rev-parse "$(or $(EXPECTED),HEAD)^{commit}")" $(if $(VERIFY_BUILD_DIR),--verify-build-dir "$(VERIFY_BUILD_DIR)")
 
 .PHONY: headless release
 headless: $(BUILD)/apex-tool
