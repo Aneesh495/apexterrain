@@ -20,18 +20,18 @@ For source-bound evaluation, use a fresh `RUN_ID`. The renderer needs permission
 ```sh
 make acceptance PROFILE=diagnostic RUN_ID=local-check
 make acceptance PROFILE=full RUN_ID=reference-01
-make verify EVIDENCE=evidence/reference-01 EXPECTED=<source-commit>
+make verify EVIDENCE=evidence/reference-01 EXPECTED=<source-commit-or-tag>
 ```
 
 The runner reserves 400 MB before starting. The default machine allocation ceiling is 400 GB. A host owner may supply a different threshold through `MACHINE_CAP_BYTES`. The preview runner reports incomplete full acceptance when manual, publication or reference-data evidence remains open. A failed run leaves raw observations and command status under its immutable run ID.
 
-`SOURCE_INPUTS.json` commits the executable and workload source bytes. `DATASETS.json` describes synthetic inputs. `ENVIRONMENT.json` records host, versions and precision. `COMMANDS.jsonl` records invocation and exit. `RESOURCES.json` samples storage. `MANIFEST.json` inventories file hashes. `ACCEPTANCE.json` reports measured criteria and open work. The verifier independently reconstructs the source inventory, physical bounds, workload counts and selected replays. It uses the current built engine when invoked through Make, so check out the given source revision before verifying a package from another engine version.
+`SOURCE_INPUTS.json` commits the executable and workload source bytes. `DATASETS.json` describes synthetic inputs. `ENVIRONMENT.json` records host, versions and precision. `COMMANDS.jsonl` records invocation and exit. `RESOURCES.json` samples storage. `MANIFEST.json` inventories file hashes. `ACCEPTANCE.json` reports measured criteria and open work. The verifier independently reconstructs the source inventory, physical bounds, workload counts and selected replays. Make builds the requested source revision inside a temporary archive before replaying evidence. Verification accepts a commit or an annotated preview tag.
 
 Use `APEX_STATE` or the native `--state` flag to choose a profile directory. Copy `career.save` before diagnosing corruption. Restore the last coherent file and reopen its session. Completed replays remain usable if a profile is lost. An interrupted save may leave a sibling temporary file that can be inspected. Keep only evidence produced by a matching executable commit when making cross-version comparisons.
 
 ```sh
 make release
-unzip -t dist/gravel-circuit-0.1.0-macos-arm64.zip
+unzip -t dist/gravel-circuit-0.1.1-macos-arm64.zip
 ```
 
 A release includes an ad hoc signed application and an SHA-256 file. The packaged launcher locates assets relative to its own app bundle.
@@ -51,3 +51,8 @@ Copy a solo time-trial replay from your profile's `ghosts` directory. The other 
 ```sh
 build/apex-tool import-ghost shared.replay "build/local-state"
 ```
+
+
+## Wheel mapping
+
+Use Settings → Wheel mode for a controller that the platform exposes through the gamepad API. Standard gamepad mode uses the default axis layout. In wheel mode, each axis button cycles indices 0 through 7 and then repeats them inverted. Missing axes supply no analog input, and the configured steering dead zone applies in either mode. Mechanical feedback and standalone USB device support depend on the platform.

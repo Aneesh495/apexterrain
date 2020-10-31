@@ -18,7 +18,7 @@ The road proxy separates signed lateral offset, longitudinal grade and camber. A
 
 ## Power, input and assists
 
-Engine torque varies across a normalized RPM curve. A lagged engine state approaches driven axle RPM with a launch floor. Shift timing changes clutch engagement. Differential coupling transfers treatment from the faster to the slower wheel while preserving each driven torque sum. Engine braking and wheel brakes reduce energy through separate paths. The counters measure signed engine delivery and nonnegative brake, rolling resistance, drag, tire and impact terms. A closed, global energy residual for a transient vehicle is not yet established.
+Engine torque varies across a normalized RPM curve. A lagged engine state approaches driven axle RPM with a launch floor. Shift timing changes clutch engagement. Differential coupling transfers treatment from the faster to the slower wheel while preserving each driven torque sum. Engine braking and wheel brakes reduce energy through separate paths. The counters measure signed engine delivery and nonnegative brake, rolling resistance, drag, tire and impact terms. The signed kinetic-work ledger closes a discrete transient balance. Applied chassis forces and moments are integrated against midpoint velocities. Wheel torque work uses the angular velocity at the midpoint of each successive drive, brake and contact impulse. The ledger also records wheel-speed limiting, angular damping, gyroscopic and attitude transport defects, pair impulses, and kinetic energy removed by recovery. Imperfect continuous-time contact energy, fuel-to-crank efficiency and suspension storage are outside this kinetic balance.
 
 The slip tests apply a held brake at road speed to vehicles with and without ABS. Per-wheel ABS lowers brake torque when measured slip approaches a lock condition. TCS reduces torque under excess driven slip. The optional yaw assist supplies a bounded corrective moment. These settings are replay inputs. The Oxide wet run logs the separate wheel states and compares assisted and unassisted laps.
 
@@ -30,6 +30,6 @@ Saltglass starts with an open coastal approach before narrowing into a return le
 
 ## Timing and budgets
 
-Tick traces measure the engine with graphics and audio outside the sampled section. Frame traces measure native presentation and preserve worst spikes. The capture accelerates simulation after the braking screenshot. Frame summaries use the real-time section only. The soak target is fixed-tick simulated time across multiple authentic sessions. It measures repetition, finite state and bounded workload; it does not measure GPU uptime or sustained wall-clock play.
+Tick traces measure the engine with graphics and audio outside the sampled section. Frame traces measure native presentation and preserve worst spikes. Short captures accelerate simulation after the braking screenshot. The full profile also records a complete native wet race at real-time speed. Frame summaries use real-time samples. The soak target is fixed-tick simulated time across multiple authentic sessions. It measures repetition, finite state and bounded workload; it does not measure GPU uptime or sustained wall-clock play.
 
 [Reproduction](REPRODUCIBILITY.md) · [Build status](BUILD_STATUS.md) · [Raw workload design](EXPERIMENT_PLAN.md)

@@ -30,8 +30,8 @@ A crossing is forward-only. It has a swept fraction and must take place within t
 
 ## Artifacts
 
-Profile versions 1 and 2 reconcile to version 3. Profiles have a bounded record list and per-car setup, condition and unlocks. Replays serialize session identity, weather, starting condition and four bounded integer input fields per tick. The player control stream, opponents and physics share runtime behavior. A replay includes the terminal state hash, seconds, ordered gate count and outcome. The parser rejects malformed, oversized or out-of-range files.
+Profile versions 1 through 3 reconcile to version 4. Profiles have a bounded record list, per-car setup, condition, unlocks, and wheel axis polarity. Replays serialize session identity, weather, starting condition and four bounded integer input fields per tick. The player control stream, opponents and physics share runtime behavior. A replay includes the terminal state hash, seconds, ordered gate count and outcome. The parser rejects malformed, oversized or out-of-range files.
 
-Telemetry rows identify ticks, course, car, event, weather, chassis state, controls, race progress and four tire blocks. The CSV reports N, rad/s, °C, slip unit fractions and energy counters in J. The project keeps raw inputs and counters alongside summaries so plots can be reconstructed.
+Telemetry rows identify ticks, course, car, event, weather, chassis state, controls, race progress and four tire blocks. The CSV reports N, rad/s, °C, slip unit fractions and energy counters in J. The work ledger includes signed contributions to kinetic energy from chassis forces and moments, driveline and wheel impulses, collision, and recovery. The export records body angular rate so a second implementation can recompute kinetic energy. The project keeps raw inputs and counters alongside summaries so plots can be reconstructed.
 
 [Experiment plan](EXPERIMENT_PLAN.md) · [Reproduction](REPRODUCIBILITY.md)
