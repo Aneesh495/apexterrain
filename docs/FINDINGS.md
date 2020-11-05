@@ -1,5 +1,6 @@
 # Reference preview results
 
+[Follow-up full-03 results](FOLLOWUP.md)
 Run `full-02` was executed from the verified Git source `ebb714e4a5b10acb84303ea4b5bd51ac76bf0f9f` on an Apple M2 MacBook Air. The independent verifier accepted the executed workloads. The overall brief remains incomplete.
 
 | Claim | Observed value | Raw artifact |

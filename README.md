@@ -6,7 +6,7 @@ A C++23 vehicle dynamics engine and the original 3D racing game **Gravel Circuit
 
 ## Play the preview
 
-Download the Apple Silicon macOS build, unzip, and open **Gravel Circuit.app**. The preview uses ad hoc signing and targets macOS 26 or later. [Preview release](https://github.com/Aneesh495/apex-terrain/releases/tag/v0.1.0-preview)
+Download the Apple Silicon macOS build, unzip, and open **Gravel Circuit.app**. The preview uses ad hoc signing and targets macOS 26 or later. [Preview release](https://github.com/Aneesh495/apex-terrain/releases/tag/v0.1.1-preview)
 
 Build the game from source with Clang, GNU Make, pkg-config and Raylib 6.2.
 
