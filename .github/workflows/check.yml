@@ -25,7 +25,7 @@ jobs:
           build/apex-tool verify-replay build/walkthrough/oxide-assisted.replay
       - name: Sanitized reference cases
         run: |
-          make test BUILD=build-sanitized CXX=clang++ CXXFLAGS='-O1 -g -std=c++23 -Wall -Wextra -ffp-contract=off -fsanitize=address,undefined'
+          make test BUILD="$RUNNER_TEMP/apex-sanitized" CXX=clang++ CXXFLAGS='-O1 -g -std=c++23 -Wall -Wextra -ffp-contract=off -fsanitize=address,undefined'
   native-package:
     runs-on: macos-26
     timeout-minutes: 16
