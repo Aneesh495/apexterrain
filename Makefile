@@ -24,7 +24,7 @@ endif
 .PHONY: build race demo
 build: $(BUILD)/gravel-circuit
 race: $(BUILD)/gravel-circuit
-	./$(BUILD)/gravel-circuit
+	$(BUILD)/gravel-circuit
 demo: race
 
 $(BUILD)/.ready:
@@ -44,26 +44,26 @@ build: $(BUILD)/apex-tool
 $(BUILD)/apex-tool: $(CORE_OBJECTS) $(BUILD)/tool.o
 	$(CXX) $(LDFLAGS) $^ -o $@
 track-cook: $(BUILD)/apex-tool
-	./$(BUILD)/apex-tool cook $(BUILD)/cooked
+	$(BUILD)/apex-tool cook $(BUILD)/cooked
 data: track-cook
 campaign-smoke: $(BUILD)/apex-tool
-	./$(BUILD)/apex-tool campaign "$$(mktemp -d "$(BUILD)/campaign.XXXXXX")"
+	$(BUILD)/apex-tool campaign "$$(mktemp -d "$(BUILD)/campaign.XXXXXX")"
 telemetry: $(BUILD)/apex-tool
-	./$(BUILD)/apex-tool profiles $(BUILD)/telemetry
+	$(BUILD)/apex-tool profiles $(BUILD)/telemetry
 playtest: $(BUILD)/gravel-circuit
-	./$(BUILD)/gravel-circuit --state "$(BUILD)/playtest-state" --capture "$(BUILD)/playtest"
+	$(BUILD)/gravel-circuit --state "$(BUILD)/playtest-state" --capture "$(BUILD)/playtest"
 bench: $(BUILD)/apex-tool
-	./$(BUILD)/apex-tool bench $(BUILD)/benchmark
+	$(BUILD)/apex-tool bench $(BUILD)/benchmark
 stress: $(BUILD)/apex-tool
-	./$(BUILD)/apex-tool soak $(BUILD)/soak $(or $(SECONDS),7200)
+	$(BUILD)/apex-tool soak $(BUILD)/soak $(or $(SECONDS),7200)
 
 .PHONY: physics-check test
 $(BUILD)/physics-tests: $(CORE_OBJECTS) tests/physics.cpp tests/contact_reference.hpp
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(LDFLAGS) $(filter-out %.hpp,$^) -o $@
 physics-check: $(BUILD)/physics-tests
-	./$(BUILD)/physics-tests
+	$(BUILD)/physics-tests
 test: $(BUILD)/physics-tests
-	./$(BUILD)/physics-tests "$(BUILD)/test-state"
+	$(BUILD)/physics-tests "$(BUILD)/test-state"
 
 .PHONY: acceptance verify
 acceptance:
