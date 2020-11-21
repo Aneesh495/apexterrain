@@ -1,0 +1,12 @@
+APEX_COURSE 1 gantry "Gantry Proving Ground" industry closed 0.6 0.29
+node 0 1 0 12 0 asphalt asphalt
+node 0 1 145 12 .005 asphalt asphalt
+node -42 2 225 11 -.045 asphalt curb
+node 6 2 305 11 .025 asphalt gravel
+node 116 2 316 11 .09 gravel asphalt
+node 197 2 253 12 .12 asphalt asphalt
+node 196 1 166 10 .04 asphalt curb
+node 137 1 104 10 -.035 gravel asphalt
+node 177 1 20 10 -.05 asphalt asphalt
+node 145 1 -78 11 .085 asphalt gravel
+node 55 1 -94 10 .075 asphalt asphalt
