@@ -1,0 +1,14 @@
+APEX_COURSE 1 caldera "Ember Caldera" volcanic closed 2.8 0.33
+node 0 28 0 12 0 gravel asphalt
+node 0 27 137 12 -.02 asphalt asphalt
+node -25 39 247 11 -.085 gravel gravel
+node 40 53 325 10 .095 dirt gravel
+node 147 53 310 11 .065 gravel dirt
+node 177 48 226 10 -.06 asphalt gravel
+node 246 38 190 11 .08 gravel asphalt
+node 332 30 217 11 .105 asphalt asphalt
+node 386 25 136 11 .07 gravel gravel
+node 348 17 39 11 .085 dirt gravel
+node 261 15 -27 11 -.04 gravel dirt
+node 159 17 -65 10 .045 asphalt gravel
+node 62 24 -87 11 .08 asphalt asphalt

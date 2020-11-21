@@ -1,0 +1,11 @@
+APEX_COURSE 1 glacier "Glacier Shelf" alpine open 2.55 0.47
+node 0 41 0 10 0 asphalt gravel
+node 0 53 119 10 -.035 gravel gravel
+node -48 70 197 9 -.08 gravel asphalt
+node -114 83 235 9 .09 asphalt asphalt
+node -110 98 324 8 .080 gravel gravel
+node -30 112 384 8 .070 gravel dirt
+node 69 126 368 9 .10 gravel gravel
+node 139 141 439 9 -.09 dirt gravel
+node 122 152 544 9 .08 asphalt gravel
+node 201 163 616 10 .02 gravel gravel

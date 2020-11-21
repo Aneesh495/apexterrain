@@ -1,0 +1,11 @@
+APEX_COURSE 1 dryfork "Dry Fork Return" canyon open 1.8 0.31
+node 0 17 0 10 0 gravel gravel
+node 0 12 116 10 -.025 gravel gravel
+node 33 5 214 9 .052 asphalt gravel
+node 123 2 248 8 .10 asphalt asphalt
+node 204 8 219 8 .10 gravel gravel
+node 234 21 144 9 .075 dirt gravel
+node 203 33 74 10 .04 gravel dirt
+node 246 44 7 9 -.070 gravel gravel
+node 342 48 13 9 .04 asphalt gravel
+node 425 49 66 10 0 asphalt asphalt

@@ -1,0 +1,10 @@
+APEX_COURSE 1 alder "Alder Traverse" forest open 2.3 0.74
+node 0 22 0 9 -.018 gravel dirt
+node 0 20 106 9 -.04 dirt dirt
+node -41 13 174 8 -.10 dirt gravel
+node -108 14 235 9 .025 gravel gravel
+node -88 23 323 9 .08 asphalt gravel
+node -5 32 354 8 .04 gravel gravel
+node 65 33 313 9 -.07 gravel dirt
+node 148 39 335 9 .08 gravel dirt
+node 188 46 417 10 .01 gravel gravel
