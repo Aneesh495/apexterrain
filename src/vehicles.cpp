@@ -3,7 +3,7 @@
 namespace apex {
 namespace {
 // Synthetic entries. Dimensions are metres, torque is N m, spring and damping are SI.
-constexpr VehicleSpec fleet[]{
+constexpr std::array<VehicleSpec,vehicle_count> fleet{{
   {"mica-s2","Mica S2",Drive::front,Differential::open,
    960,2.39,1.47,.62,.48,.309,1.03,26000,3450,.19,6200,.54,-.020,.008,
    190,7250,4.38,2550,.67,.65,.03,48,0xda5636},
@@ -28,7 +28,19 @@ constexpr VehicleSpec fleet[]{
   {"vektor-v","Vektor V",Drive::all,Differential::limited,
    1600,2.82,1.76,.52,.45,.354,1.93,50200,5900,.16,12700,.48,-.047,.004,
    535,8450,3.68,3730,.64,.63,.49,81,0x8b83d0},
-};
+  {"kelp-cup","Kelp Cup",Drive::front,Differential::limited,
+   875,2.28,1.45,.64,.44,.305,.94,28800,3270,.17,6800,.65,-.032,.008,
+   172,7700,4.66,2440,.70,.61,.04,43,0x57a9a4},
+  {"rowan-rs","Rowan RS",Drive::all,Differential::locked,
+   1250,2.55,1.59,.57,.58,.356,1.61,30200,4640,.28,4900,.61,-.011,.011,
+   306,7040,4.78,3060,.62,.80,.05,58,0xcd7441},
+  {"ferric-s","Ferric S",Drive::rear,Differential::limited,
+   1325,2.74,1.69,.48,.41,.338,1.37,49600,6030,.15,15000,.52,-.054,.003,
+   416,8300,4.02,3480,.59,.57,.46,64,0xc1aacb},
+  {"vesper-e","Vesper E",Drive::all,Differential::limited,
+   1435,2.76,1.68,.50,.51,.351,1.76,37500,4880,.22,8150,.56,-.026,.005,
+   382,6875,4.52,3180,.57,.72,.23,73,0x9bbb55},
+}};
 }
 std::span<const VehicleSpec> vehicles() { return fleet; }
 std::string_view drive_name(Drive drive) {
