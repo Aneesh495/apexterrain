@@ -9,7 +9,7 @@ namespace {
 constexpr double cell_size=26;
 constexpr double search_margin=17;
 constexpr std::size_t maximum_nodes=96;
-constexpr std::string_view surface_names[]{"asphalt","gravel","dirt","grass","curb"};
+constexpr std::string_view surface_names[]{"asphalt","gravel","dirt","grass","curb","snow"};
 
 bool safe_id(std::string_view value) {
     return !value.empty()&&std::ranges::all_of(value,[](char c){
@@ -17,7 +17,7 @@ bool safe_id(std::string_view value) {
     });
 }
 Surface parse_surface(std::string_view name) {
-    for (int i=0;i<5;++i) if (name==surface_names[i]) return static_cast<Surface>(i);
+    for (int i=0;i<static_cast<int>(std::size(surface_names));++i) if (name==surface_names[i]) return static_cast<Surface>(i);
     throw std::runtime_error("unknown course surface");
 }
 Vec catmull(Vec a, Vec b, Vec c, Vec d, double t) {
@@ -32,8 +32,8 @@ RoadPoint interpolate(const RoadPoint& a,const RoadPoint& b,double t) {
 
 std::string_view surface_name(Surface s) { return surface_names[static_cast<int>(s)]; }
 double surface_grip(Surface s,double wetness) {
-    constexpr double dry[]{1.17,.83,.77,.59,.91};
-    constexpr double wet[]{.72,.64,.52,.34,.61};
+    constexpr double dry[]{1.17,.83,.77,.59,.91,.50};
+    constexpr double wet[]{.72,.64,.52,.34,.61,.35};
     const auto i=static_cast<int>(s);
     return mix(dry[i],wet[i],unit(wetness));
 }

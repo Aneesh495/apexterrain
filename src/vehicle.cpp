@@ -109,6 +109,7 @@ void substep(Vehicle& v,const VehicleSpec& s,const Tune& t,Control c,const Track
         const double spring=s.spring*t.spring_scale;
         a.raw=w.compression*spring+bump*spring*4-s.damper*compression_speed*(compression_speed>0?.76:1.);
     }
+    const double pressure_offset=(t.pressure_kpa-200)/40;
     for (int i=0;i<4;++i) {
         auto& w=v.wheels[i];
         const auto& a=susp[i];
@@ -137,9 +138,11 @@ void substep(Vehicle& v,const VehicleSpec& s,const Tune& t,Control c,const Track
         const auto measured=measure_slip(free_omega*s.wheel_radius,along,lateral);
         w.slip=measured.ratio;
         w.angle=measured.angle;
-        const double relaxation=1-std::exp(-std::max(3.,std::abs(along))*dt/.33);
+        const double relaxation=1-std::exp(-std::max(3.,std::abs(along))*dt/(.33*(1-.12*pressure_offset)));
         const double heat_factor=1-.0015*std::abs(w.temperature-57);
-        w.grip=a.ground.grip*compound(t,w.material,wetness)*heat_factor*(1-w.wear*.24);
+        const bool hard=w.material==Surface::asphalt||w.material==Surface::curb;
+        const double footprint=1+(hard?.015:-.075)*pressure_offset-.025*pressure_offset*pressure_offset;
+        w.grip=a.ground.grip*compound(t,w.material,wetness)*heat_factor*(1-w.wear*.24)*footprint;
         const double inertial=dt*s.wheel_radius*s.wheel_radius/s.wheel_inertia;
         const double softening=1+relaxation*3.5*w.grip*w.load*inertial/std::max(2.2,std::abs(along));
         w.relaxed_x=mix(w.relaxed_x,w.slip/softening,relaxation);
@@ -175,7 +178,7 @@ void substep(Vehicle& v,const VehicleSpec& s,const Tune& t,Control c,const Track
         v.energy.tire+=(dissipation+roll_resistance*along)*dt;
         v.energy.brakes+=std::abs(omega_before_brake-free_omega)*s.wheel_inertia*
                          (std::abs(omega_before_brake)+std::abs(free_omega))*.5;
-        w.temperature=clamp(w.temperature+(dissipation*.0012-(w.temperature-(22-wetness*7))*.29)*dt,10,145);
+        w.temperature=clamp(w.temperature+(dissipation*.0012*(1-.15*pressure_offset)-(w.temperature-(22-wetness*7))*.29)*dt,10,145);
         w.wear=unit(w.wear+dissipation*dt*2e-9);
     }
     if (t.stability&&contacts>=2&&speed>8) {
@@ -288,13 +291,13 @@ void step_vehicle(Vehicle& v,const VehicleSpec& s,const Tune& t,Control c,const 
         c.shift_up=c.shift_down=false;
     }
 }
-void resolve_vehicles(Vehicle& a,const VehicleSpec& sa,Vehicle& b,const VehicleSpec& sb) {
+bool resolve_vehicles(Vehicle& a,const VehicleSpec& sa,Vehicle& b,const VehicleSpec& sb) {
     const auto delta=flat(b.position-a.position);
     const auto distance=planar(delta);
-    if (distance>=2.18||std::abs(a.position.y-b.position.y)>1.3) return;
+    if (distance>=2.18||std::abs(a.position.y-b.position.y)>1.3) return false;
     const auto normal=normalized(delta,{1,0,0});
     const double closing=dot(a.velocity-b.velocity,normal);
-    if (closing<0) return;
+    if (closing<=0) return false;
     const double inv_mass=1/sa.mass+1/sb.mass;
     const double impulse=closing*1.06/inv_mass;
     const auto old_a=a.velocity, old_b=b.velocity;
@@ -307,6 +310,7 @@ void resolve_vehicles(Vehicle& a,const VehicleSpec& sa,Vehicle& b,const VehicleS
     b.energy.collision+=loss*.5;
     a.damage=unit(a.damage+loss/130000);
     b.damage=unit(b.damage+loss/130000);
+    return true;
 }
 bool finite(const Vehicle& v) {
     if (!(finite(v.position)&&finite(v.velocity)&&finite(v.angular)&&finite(v.forward())&&

@@ -6,7 +6,7 @@
 namespace apex {
 namespace {
 constexpr std::string_view formats[]{"Practice","Qualifying","Sprint","Circuit","Time Trial",
-                                     "Rally Stage","Mixed Surface","Endurance","Elimination"};
+                                     "Rally Stage","Mixed Surface","Endurance","Elimination","Rallycross","Pursuit"};
 constexpr std::string_view outcomes[]{"RUNNING","FINISHED","ELIMINATED","DNF","DQ"};
 
 bool solo(Format f) {
@@ -17,9 +17,12 @@ std::string_view format_name(Format f) { return formats[static_cast<unsigned>(f)
 std::string_view outcome_name(Outcome o) { return outcomes[static_cast<unsigned>(o)]; }
 Race::Race(const Track& track,Rules rules,std::size_t car,Tune tune,int starting_slot,StartingCondition start)
     :track_(&track),rules_(rules),planner_(track,unit(rules.wetness)),starting_(start) {
-    if (static_cast<unsigned>(rules.format)>8||rules.laps<1||rules.laps>12||rules.entrants<1||
+    if (static_cast<unsigned>(rules.format)>static_cast<unsigned>(Format::pursuit)||rules.laps<1||rules.laps>12||rules.entrants<1||
         rules.entrants>12||car>=vehicles().size()||!(rules.wetness>=0&&rules.wetness<=1)||
-        !(rules.difficulty>=0&&rules.difficulty<=1))
+        !(rules.difficulty>=0&&rules.difficulty<=1)||
+        static_cast<unsigned>(rules.start)>static_cast<unsigned>(Start::pursuit)||
+        !(rules.final_wetness==-1||(rules.final_wetness>=0&&rules.final_wetness<=1))||
+        !(tune.pressure_kpa>=160&&tune.pressure_kpa<=240))
         throw std::runtime_error("race settings out of range");
     if (!std::isfinite(start.fuel)||!(start.fuel>=-1&&start.fuel<=vehicles()[car].tank)||
         !(start.damage>=0&&start.damage<=1)) throw std::runtime_error("invalid starting vehicle condition");
@@ -28,18 +31,25 @@ Race::Race(const Track& track,Rules rules,std::size_t car,Tune tune,int starting
     starting_slot=std::clamp(starting_slot,0,rules_.entrants-1);
     entrants_.resize(rules_.entrants);
     pursuits_.resize(rules_.entrants);
+    const auto roster=rules.championship?vehicles().size():preview_vehicle_count;
     const int lane_count=rules_.entrants>8?3:2;
     for (int i=0;i<rules_.entrants;++i) {
         auto& e=entrants_[i];
-        e.car=i==0?car:(static_cast<std::size_t>(i)+car+rules.seed)%vehicles().size();
+        e.car=i==0?car:(static_cast<std::size_t>(i)+car+rules.seed)%roster;
         e.tune=i==0?tune:Tune{rules.wetness>.44?Compound::rain:Compound::gravel};
         int grid=i==0?starting_slot:(i<=starting_slot?i-1:i);
         double stagger=3.5*(grid/lane_count);
         const double lateral=rules_.entrants==1?0:(grid%lane_count-(lane_count-1)*.5)*2.75;
-        e.delay=rules.format==Format::stage?i*6.:0;
+        e.delay=rules.format==Format::stage?i*6.:rules.start==Start::pursuit?grid*1.2:0;
         double position=track.start()-1.25-stagger;
         if (rules.format==Format::stage) position=track.start()-1.25;
         e.vehicle=place_vehicle(vehicles()[e.car],track,position,rules.format==Format::stage?0:lateral,rules.wetness);
+        if (rules.start==Start::flying) {
+            constexpr double launch_speed=12.;
+            const auto wheel_speed=launch_speed/vehicles()[e.car].wheel_radius;
+            e.vehicle.velocity=track.at(position).tangent*launch_speed;
+            for (auto& wheel:e.vehicle.wheels) wheel.omega=wheel_speed;
+        }
         if (i==0) {
             if (start.fuel>=0) e.vehicle.fuel=start.fuel;
             e.vehicle.damage=start.damage;
@@ -53,12 +63,16 @@ Race::Race(const Track& track,Rules rules,std::size_t car,Tune tune,int starting
     }
 }
 
+double Race::wetness() const {
+    if (rules_.final_wetness<0) return rules_.wetness;
+    return mix(rules_.wetness,rules_.final_wetness,unit((seconds()-10.)/40.));
+}
 Control Race::planned_control(std::size_t index,PursuitState& state,bool baseline) const {
     const auto& e=entrants_.at(index);
     const bool pit=rules_.format==Format::endurance&&!e.serviced&&
         (e.laps>=1||e.progress>track_->start()+6);
     const double driver=unit(rules_.difficulty+(index?(.023*(static_cast<int>((index+rules_.seed)%7)-3)):0));
-    return planner_.drive(e,entrants_,driver,state,baseline,pit?pit_distance(index):0);
+    return planner_.drive(e,entrants_,driver,state,baseline,pit?pit_distance(index):0,wetness());
 }
 
 void Race::step(Control player,bool autopilot) {
@@ -90,12 +104,12 @@ void Race::step(Control player,bool autopilot) {
         } else if (!e.serviced) e.service_time=0;
         bool wake=false;
         if (rules_.format!=Format::stage)
-            for (const auto& other:entrants_) if (&e!=&other&&other.outcome==Outcome::running) {
+            for (const auto& other:entrants_) if (&e!=&other&&other.outcome==Outcome::running&&seconds()>=other.delay) {
                 const auto d=flat(other.vehicle.position-e.vehicle.position);
                 const double f=dot(d,e.vehicle.forward());
                 if (f>4&&f<17&&std::abs(dot(d,right(e.vehicle.forward())))<2.2) wake=true;
             }
-        step_vehicle(e.vehicle,vehicles()[e.car],e.tune,e.control,*track_,rules_.wetness,tick_seconds,2,wake);
+        step_vehicle(e.vehicle,vehicles()[e.car],e.tune,e.control,*track_,wetness(),tick_seconds,2,wake);
         update_entrant(e);
     }
     if (rules_.format!=Format::stage)
@@ -103,8 +117,12 @@ void Race::step(Control player,bool autopilot) {
             for (std::size_t j=i+1;j<entrants_.size();++j) {
                 auto& a=entrants_[i];
                 auto& b=entrants_[j];
-                if (a.outcome==Outcome::running&&b.outcome==Outcome::running)
-                    resolve_vehicles(a.vehicle,vehicles()[a.car],b.vehicle,vehicles()[b.car]);
+                if (a.outcome==Outcome::running&&b.outcome==Outcome::running&&
+                    seconds()>=a.delay&&seconds()>=b.delay&&
+                    resolve_vehicles(a.vehicle,vehicles()[a.car],b.vehicle,vehicles()[b.car])) {
+                    ++a.contacts;
+                    ++b.contacts;
+                }
             }
     if (rules_.format==Format::elimination && seconds()>32+elimination_round_*22.) {
         auto order=standings();
@@ -130,7 +148,7 @@ void Race::recover(Entrant& e) {
     const double baseline=std::max(last_gate+.35,e.cleared_distance-2.2);
     e.progress=baseline;
     e.legal_distance=baseline;
-    e.vehicle=place_vehicle(vehicles()[e.car],*track_,baseline,0,rules_.wetness);
+    e.vehicle=place_vehicle(vehicles()[e.car],*track_,baseline,0,wetness());
     e.vehicle.fuel=current.fuel;
     e.vehicle.damage=unit(current.damage+.025);
     e.vehicle.energy=current.energy;
@@ -211,7 +229,10 @@ std::vector<std::size_t> Race::standings() const {
         const auto& a=entrants_[i]; const auto& b=entrants_[j];
         const auto rank=[](Outcome o){return o==Outcome::finished?0:o==Outcome::running?1:o==Outcome::eliminated?2:3;};
         if (rank(a.outcome)!=rank(b.outcome)) return rank(a.outcome)<rank(b.outcome);
-        if (a.outcome==Outcome::finished) return a.finish_time<b.finish_time;
+        if (a.outcome==Outcome::finished) {
+            const bool pursuit=rules_.start==Start::pursuit;
+            return a.finish_time+(pursuit?a.delay:0)<b.finish_time+(pursuit?b.delay:0);
+        }
         if (a.outcome==Outcome::eliminated) return a.finish_time>b.finish_time;
         return a.progress>b.progress;
     });

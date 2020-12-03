@@ -1,12 +1,12 @@
 APEX_COURSE 1 hoarfrost "Hoarfrost Bowl" alpine closed 2.3 0.72
 node 0 31 0 10 -.025 gravel gravel
 node 0 35 88 10 -.06 gravel gravel
-node -34 46 161 9 -.10 dirt gravel
+node -34 46 161 9 -.10 snow gravel
 node 2 56 243 9 .115 asphalt curb
-node 89 64 263 9 .08 asphalt asphalt
+node 89 64 263 9 .08 snow asphalt
 node 178 59 239 9 .03 gravel gravel
-node 204 46 151 10 .09 gravel dirt
+node 204 46 151 10 .09 gravel snow
 node 161 38 90 9 .035 gravel gravel
-node 185 38 10 9 -.075 asphalt gravel
+node 185 38 10 9 -.075 asphalt snow
 node 133 32 -70 10 .085 gravel gravel
 node 48 30 -77 10 .070 dirt gravel
