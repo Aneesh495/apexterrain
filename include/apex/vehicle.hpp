@@ -27,6 +27,8 @@ struct Tune {
     TireLaw law{TireLaw::brush};
     double brake_bias{}, spring_scale{1}, final_scale{1};
     bool abs{true},tcs{true}, automatic{true}, stability{false};
+    double pressure_kpa{200};
+    bool operator==(const Tune&) const = default;
 };
 struct Control {
     double throttle{}, brake{}, steer{};
@@ -79,7 +81,7 @@ std::array<double,4> distribute_drive(const VehicleSpec&,const std::array<Wheel,
 Vehicle place_vehicle(const VehicleSpec&,const Track&,double s,double offset,double wetness);
 void step_vehicle(Vehicle&,const VehicleSpec&,const Tune&,Control,const Track&,double wetness,
                   double dt=tick_seconds,int substeps=2,bool traffic_wake=false);
-void resolve_vehicles(Vehicle&,const VehicleSpec&,Vehicle&,const VehicleSpec&);
+bool resolve_vehicles(Vehicle&,const VehicleSpec&,Vehicle&,const VehicleSpec&);
 double kinetic_energy(const Vehicle&,const VehicleSpec&);
 bool finite(const Vehicle&);
 }

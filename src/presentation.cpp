@@ -32,6 +32,7 @@ Color surface_color(Surface s,const Palette& p,double wetness,std::size_t i) {
         case Surface::gravel: base=blend_color(p.shoulder,color(0x706052),.48);break;
         case Surface::dirt: base=shade(p.shoulder,.78f);break;
         case Surface::grass: base=p.ground;break;
+        case Surface::snow: base=color(0xc1d1d5);break;
         case Surface::curb: base=i%4<2?color(0xca6747):color(0xe1d8bc);break;
     }
     const double variation=.989+.012*std::sin(i*.11)+.007*std::cos(i*.43);
