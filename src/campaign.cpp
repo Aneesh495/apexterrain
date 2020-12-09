@@ -74,6 +74,10 @@ Rules career_rules(std::size_t round,double difficulty,bool qualifying,unsigned 
     rules.start=event.start;
     rules.final_wetness=event.final_wetness;
     rules.night=event.night;
+    if (heat) {
+        rules.wetness=unit(rules.wetness+heat*.08);
+        if (rules.final_wetness>=0) rules.final_wetness=unit(rules.final_wetness+heat*.08);
+    }
     if (qualifying) {
         rules.format=Format::qualifying;
         rules.laps=1;
