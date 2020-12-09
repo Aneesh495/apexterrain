@@ -22,6 +22,7 @@ std::string_view format_name(Format);
 std::string_view outcome_name(Outcome);
 struct StartingCondition {
     double fuel{-1}, damage{};
+    bool operator==(const StartingCondition&) const = default;
 };
 struct Entrant {
     std::size_t car{};
@@ -65,6 +66,7 @@ public:
     double wetness() const;
     const Track& track() const { return *track_; }
     const Rules& rules() const { return rules_; }
+    int starting_slot() const { return starting_slot_; }
     StartingCondition starting_condition() const { return starting_; }
     const std::vector<Entrant>& entrants() const { return entrants_; }
     const Entrant& player() const { return entrants_.front(); }
@@ -86,6 +88,7 @@ private:
     std::vector<PursuitState> pursuits_;
     std::uint64_t tick_{};
     unsigned finishers_{}, elimination_round_{};
+    int starting_slot_{};
 };
 struct Event {
     std::string_view title,track;

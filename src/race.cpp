@@ -29,13 +29,14 @@ Race::Race(const Track& track,Rules rules,std::size_t car,Tune tune,int starting
     if (!track.course().closed&&rules.laps>1) throw std::runtime_error("open course has no laps");
     if (solo(rules.format)) rules_.entrants=1;
     starting_slot=std::clamp(starting_slot,0,rules_.entrants-1);
+    starting_slot_=starting_slot;
     entrants_.resize(rules_.entrants);
     pursuits_.resize(rules_.entrants);
     const auto roster=rules.championship?vehicles().size():preview_vehicle_count;
     const int lane_count=rules_.entrants>8?3:2;
     for (int i=0;i<rules_.entrants;++i) {
         auto& e=entrants_[i];
-        e.car=i==0?car:(static_cast<std::size_t>(i)+car+rules.seed)%roster;
+        e.car=i==0?car:(static_cast<std::size_t>(i)+car+(rules.championship?rules.seed/11:rules.seed))%roster;
         e.tune=i==0?tune:Tune{rules.wetness>.44?Compound::rain:Compound::gravel};
         int grid=i==0?starting_slot:(i<=starting_slot?i-1:i);
         double stagger=3.5*(grid/lane_count);
