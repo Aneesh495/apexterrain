@@ -41,7 +41,7 @@ $(BUILD)/gravel-circuit: $(CORE_OBJECTS) $(GAME_OBJECTS)
 
 .PHONY: track-cook campaign-smoke telemetry playtest bench stress data
 build: $(BUILD)/apex-tool
-$(BUILD)/apex-tool: $(CORE_OBJECTS) $(BUILD)/tool.o
+$(BUILD)/apex-tool: $(CORE_OBJECTS) $(BUILD)/tool.o $(BUILD)/career_tool.o
 	$(CXX) $(LDFLAGS) $^ -o $@
 track-cook: $(BUILD)/apex-tool
 	$(BUILD)/apex-tool cook $(BUILD)/cooked
@@ -79,3 +79,12 @@ release: build
 .PHONY: docs
 docs:
 	sh docs/render.sh
+
+CAREER_EVIDENCE ?= $(BUILD)/career
+.PHONY: career-audit career-playthrough course-check
+career-audit: $(BUILD)/apex-tool
+	$(BUILD)/apex-tool career-audit "$(CAREER_EVIDENCE)"
+career-playthrough: $(BUILD)/apex-tool
+	$(BUILD)/apex-tool career-playthrough "$(CAREER_EVIDENCE)/witness-$(or $(WITNESS),0)" "$(or $(WITNESS),0)"
+course-check: $(BUILD)/apex-tool
+	$(BUILD)/apex-tool course-check "$(CAREER_EVIDENCE)"

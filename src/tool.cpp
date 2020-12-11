@@ -1,4 +1,5 @@
 #include "apex/storage.hpp"
+#include "career_tool.hpp"
 #include <chrono>
 #include <fstream>
 #include <iomanip>
@@ -72,7 +73,7 @@ void recording(Race& race,const std::filesystem::path& dest,std::string_view nam
 }
 void walkthrough(std::span<const Track> tracks,const std::filesystem::path& dest) {
     const auto& track=track_by_id(tracks,"oxide");
-    const auto& event=events()[6];
+    const auto& event=preview_events()[6];
     const auto rules=event_rules(event,.57,19);
     auto tune=Tune{Compound::rain,TireLaw::fitted,.05,.92,1.11,true,true};
     Race assisted(track,rules,2,tune);
@@ -216,7 +217,14 @@ int main(int argc,char** argv) {
         const std::string_view method=argv[1];
         const std::filesystem::path dest(argv[2]);
         const auto tracks=load_tracks(asset_root()/"tracks");
-        if (method=="cook") cook(tracks,dest);
+        if (method=="career-audit") career_tool::audit(tracks,dest);
+        else if (method=="career-playthrough") career_tool::playthrough(tracks,dest,argc>3?std::stoul(argv[3]):0);
+        else if (method=="course-check") career_tool::courses(tracks,dest);
+        else if (method=="career-ai") career_tool::heldout(tracks,dest,argc>3?std::stoul(argv[3]):0);
+        else if (method=="audit-replay") {
+            const auto replay=read_replay(dest);
+            career_tool::replay(replay_race(replay,track_by_id(tracks,replay.track)),std::cout);
+        } else if (method=="cook") cook(tracks,dest);
         else if (method=="campaign") campaign(tracks,dest);
         else if (method=="profiles") profiles(tracks,dest);
         else if (method=="walkthrough") walkthrough(tracks,dest);
