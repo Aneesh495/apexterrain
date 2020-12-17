@@ -18,8 +18,19 @@ void screenshot(const std::filesystem::path& file) {
 Game::Game(std::filesystem::path state,std::filesystem::path capture,bool real_time_capture)
     :state_(std::move(state)),capture_(std::move(capture)),tracks_(load_tracks(asset_root()/"tracks")),
      real_time_capture_(real_time_capture) {
-    try { profile_=read_profile(state_/"career.save"); }
-    catch (const std::exception& e) { notice_=std::string("Save needs recovery: ")+e.what(); }
+    save_path_=state_/"career.save";
+    const auto recovery=state_/"career-recovered.save";
+    try { profile_=read_profile(save_path_); }
+    catch (const std::exception&) {
+        save_path_=recovery;
+        try {
+            profile_=read_profile(save_path_);
+            notice_="Original save preserved. Using recovery profile.";
+        } catch (const std::exception&) {
+            save_path_.clear();
+            notice_="Career and recovery saves could not be read. Saving suspended.";
+        }
+    }
     round_=std::min<std::size_t>(profile_.cleared(),events().size()-1);
     select_course(tracks_.front(),tracks_.front().course().rain);
     if (!capture_.empty()) std::filesystem::create_directories(capture_);
@@ -52,7 +63,8 @@ void Game::loop() {
     }
 }
 void Game::persist() {
-    try {write_profile(state_/"career.save",profile_);}
+    if (save_path_.empty()) {notice_="Saving suspended. Existing profiles preserved.";return;}
+    try {write_profile(save_path_,profile_);}
     catch (const std::exception& e) { notice_=std::string("Could not save: ")+e.what(); }
 }
 void Game::page(Page next) {
@@ -65,23 +77,42 @@ void Game::page(Page next) {
 void Game::select_course(const Track& track,double wetness) { scene_.set_track(&track,wetness); }
 const Event& Game::selected_event() const { return events()[round_]; }
 const Track& Game::selected_track() const { return tracks_[free_track_]; }
+bool Game::trial_unlocked() const {
+    const auto& id=selected_track().course().id;
+    for (std::size_t i=0;i<events().size();++i) if (events()[i].track==id&&profile_.medals[i]) return true;
+    return false;
+}
+void Game::select_round(std::size_t round) {
+    round_=round;
+    const auto& event=selected_event();
+    select_course(track_by_id(tracks_,event.track),event.wetness);
+}
 void Game::begin(RunKind kind,const Track& track,Rules rules,int grid) {
-    kind_=kind;
     const auto selected=profile_.selected;
-    const auto initial=kind==RunKind::career?StartingCondition{profile_.fuel[selected],profile_.damage[selected]}:StartingCondition{};
-    race_=std::make_unique<Race>(track,rules,selected,profile_.tunes[selected],grid,initial);
+    begin(kind,Race(track,rules,selected,profile_.tunes[selected],grid));
+}
+void Game::begin(RunKind kind,Race session) {
+    kind_=kind;
+    coach_=false;
+    qualification_passed_=false;
+    race_=std::make_unique<Race>(std::move(session));
+    const auto& track=race_->track();
+    const auto& rules=race_->rules();
+    const auto selected=race_->player().car;
     ghost_race_.reset();
     ghost_.reset();
-    if (rules.format==Format::trial&&!pilot_) try {
+    if (kind==RunKind::free_drive&&rules.format==Format::trial&&!pilot_) try {
         auto previous=read_replay(ghost_path(state_,track.course().id,selected,rules.wetness));
-        if (previous.car==selected&&previous.rules.wetness==rules.wetness) {
+        if (previous.car==selected&&previous.rules.wetness==rules.wetness&&
+            previous.rules.format==Format::trial&&previous.rules.entrants==1&&previous.rules.start==Start::standing&&
+            previous.rules.final_wetness<0&&previous.outcome==Outcome::finished) {
             replay_race(previous,track);
             ghost_race_=std::make_unique<Race>(track,previous.rules,selected,previous.tune,previous.grid,previous.start);
             ghost_=std::move(previous);
         }
     } catch (const std::exception&) {}
     play_.reset();
-    record_=replay_header(*race_,grid);
+    record_=replay_header(*race_);
     record_.ticks.reserve(12000);
     played_=ghost_tick_=0;
     samples_.clear();
@@ -100,11 +131,8 @@ void Game::begin(RunKind kind,const Track& track,Rules rules,int grid) {
 void Game::start_event(bool qualify) {
     const auto& e=selected_event();
     const auto& t=track_by_id(tracks_,e.track);
-    auto rules=event_rules(e,profile_.settings.difficulty,static_cast<unsigned>(round_+1));
-    if (qualify) {
-        rules.format=Format::qualifying;rules.laps=1;rules.entrants=1;
-        begin(RunKind::qualifying,t,rules);
-    } else begin(RunKind::career,t,rules,qual_grid_);
+    try { begin(qualify?RunKind::qualifying:RunKind::career,profile_.enter(round_,t,qualify)); }
+    catch (const std::exception& e) {notice_=e.what();}
 }
 void Game::begin_verified_replay() {
     try {
@@ -181,31 +209,38 @@ void Game::tick(Control control) {
         samples_.push_back(sample);
         if (kind_!=RunKind::replay&&telemetry_&&race_->player().outcome==Outcome::running) telemetry_sample(telemetry_,*race_);
     }
-    if (kind_!=RunKind::replay&&race_->player().outcome!=Outcome::running) finish();
+    if (kind_!=RunKind::replay&&race_->player().outcome!=Outcome::running&&
+        (kind_!=RunKind::career||race_->done())) finish();
 }
 void Game::finish() {
     if (persisted_result_) return;
     persisted_result_=true;
     if (telemetry_.is_open()) {telemetry_sample(telemetry_,*race_);telemetry_.close();}
+    medal_=0;
     if (kind_==RunKind::qualifying) {
-        const double factor=race_->player().finish_time/selected_event().target;
-        qual_grid_=race_->player().outcome==Outcome::finished
-            ?std::clamp(static_cast<int>((factor-.58)*10),0,selected_event().grid-1):selected_event().grid-1;
-    }
-    if (kind_==RunKind::career) {
+        qualification_passed_=profile_.post_qualifying(round_,*race_);
+        if (qualification_passed_) persist();
+    } else if (kind_==RunKind::career) {
         medal_=static_cast<int>(profile_.post_result(round_,*race_));
         persist();
-    } else {
-        medal_=0;
-        if (race_->rules().format==Format::trial) {profile_.add_record(*race_);persist();}
+    } else if (race_->rules().format==Format::trial) {
+        profile_.add_record(*race_);
+        persist();
     }
     if (!record_.ticks.empty()&&record_.ticks.size()==race_->tick()) try {
         seal_replay(record_,*race_);
         write_replay(state_/"last-session.replay",record_);
-        if (race_->rules().format==Format::trial&&std::isfinite(race_->player().best_lap)) {
+        if (kind_==RunKind::free_drive&&race_->rules().format==Format::trial&&
+            race_->player().outcome==Outcome::finished&&race_->player().penalty==0&&
+            std::isfinite(race_->player().best_lap)) {
             const auto path=ghost_path(state_,race_->track().course().id,record_.car,record_.rules.wetness);
             std::optional<Replay> old;
-            if (std::filesystem::exists(path)) try {old=read_replay(path);} catch (const std::exception&) {}
+            if (std::filesystem::exists(path)) try {
+                auto candidate=read_replay(path);
+                const auto verified=replay_race(candidate,race_->track());
+                if (verified.player().outcome==Outcome::finished&&verified.player().penalty==0)
+                    old=std::move(candidate);
+            } catch (const std::exception&) {}
             if (!old||old->car!=record_.car||old->rules.wetness!=record_.rules.wetness||old->finish_time>record_.finish_time)
                 write_replay(path,record_);
         }
@@ -250,9 +285,9 @@ void Game::pilot_capture(double dt) {
     capture_time_+=dt;
     if (capture_phase_==0&&capture_time_>.35) {emit_capture("00-menu.png");capture_phase_=1;}
     if (capture_phase_==1&&capture_time_>.95) {
-        round_=6;profile_.selected=2;
+        profile_.selected=2;
         profile_.tunes[2]=Tune{Compound::rain,TireLaw::fitted,.05,.92,1.11,true,true};
-        const auto& e=selected_event();
+        const auto& e=preview_events()[6];
         pilot_=true;
         begin(RunKind::free_drive,track_by_id(tracks_,e.track),event_rules(e,.57,19));
         capture_phase_=2;
