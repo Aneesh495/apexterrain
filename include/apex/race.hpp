@@ -105,6 +105,7 @@ std::span<const Event> preview_events();
 std::span<const Event> events();
 std::string_view tier_name(std::size_t index);
 std::size_t preview_round(std::size_t index);
+double qualifying_target(const Event&);
 Rules event_rules(const Event&,double difficulty=.57,unsigned seed=1);
 Rules career_rules(std::size_t round,double difficulty,bool qualifying,unsigned heat=0);
 }

@@ -6,7 +6,7 @@
 #include <optional>
 
 namespace apex::ui {
-enum class Page { home, campaign, free_drive, garage, settings, guide, workshop, records, race, pause, result };
+enum class Page { home, campaign, free_drive, garage, settings, guide, workshop, records, credits, race, pause, result };
 enum class RunKind { career, free_drive, qualifying, replay };
 class MotorAudio {
 public:
@@ -51,7 +51,10 @@ private:
     void page(Page);
     void persist();
     void begin(RunKind,const Track&,Rules,int grid=0);
+    void begin(RunKind,Race);
     void start_event(bool qualify=false);
+    void select_round(std::size_t);
+    bool trial_unlocked() const;
     void begin_verified_replay();
     void update(double dt);
     void tick(Control);
@@ -66,6 +69,7 @@ private:
     void draw_guide(float x,float y,float w);
     void draw_workshop(float x,float y,float w);
     void draw_records(float x,float y,float w);
+    void draw_credits(float x,float y,float w);
     void draw_hud();
     void draw_telemetry(Rectangle);
     void draw_overlay(bool result);
@@ -81,7 +85,7 @@ private:
     const Event& selected_event() const;
     void section(const std::string&,float x,float y);
 
-    std::filesystem::path state_,capture_;
+    std::filesystem::path state_,capture_,save_path_;
     std::vector<Track> tracks_;
     Profile profile_;
     Scene scene_;
@@ -98,10 +102,10 @@ private:
     std::deque<LiveSample> samples_;
     std::ofstream telemetry_;
     std::size_t free_track_{},round_{},node_{},played_{},ghost_tick_{};
-    int free_mode_{},qual_grid_{},camera_{},binding_{-1},medal_{},capture_phase_{};
+    int free_mode_{},camera_{},binding_{-1},medal_{},capture_phase_{};
     double accumulator_{},steered_{},free_wetness_{-1},capture_time_{};
     std::string notice_,capture_pending_;
-    bool show_telemetry_{},resume_{},capture_exit_{},restart_{},persisted_result_{},pilot_{},real_time_capture_{};
+    bool show_telemetry_{},coach_{},qualification_passed_{},resume_{},capture_exit_{},restart_{},persisted_result_{},pilot_{},real_time_capture_{};
     PursuitState pilot_state_;
 };
 }

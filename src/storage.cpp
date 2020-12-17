@@ -101,7 +101,7 @@ bool Profile::post_qualifying(std::size_t round,const Race& race) {
     if (round>=events().size()||round>cleared()||rounds[round].heat||!unlocked(selected)) return false;
     const auto& event=events()[round];
     const auto& entry=race.player();
-    const double single_lap_target=event.target/event.laps;
+    const double single_lap_target=qualifying_target(event);
     if (race.track().course().id!=event.track||race.rules()!=career_rules(round,settings.difficulty,true)||
         race.starting_condition()!=StartingCondition{}||race.starting_slot()!=0||
         entry.car!=selected||entry.tune!=tunes[selected]||

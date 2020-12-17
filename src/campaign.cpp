@@ -64,6 +64,9 @@ std::string_view tier_name(std::size_t index) { return tiers.at(index/events_per
 std::size_t preview_round(std::size_t index) {
     return index/2*events_per_tier+index%2;
 }
+double qualifying_target(const Event& event) {
+    return event.format==Format::elimination?event.target*.75:event.target/event.laps;
+}
 Rules event_rules(const Event& e,double difficulty,unsigned seed) {
     return {e.format,e.laps,e.grid,e.wetness,difficulty,seed,false};
 }
