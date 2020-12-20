@@ -1,0 +1,30 @@
+name: Build a tagged Gravel Circuit package
+on:
+  push:
+    tags: ['v0.2.*']
+permissions:
+  contents: read
+jobs:
+  macos-arm64:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Raylib
+        run: brew install raylib
+      - name: Validate tag and source
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -c 'import os, tools.package as p; assert os.environ["GITHUB_REF_NAME"].startswith("v" + p.VERSION + "-")'
+      - name: Build, test and package
+        run: |
+          make -j4 build test
+          make campaign-smoke release
+          unzip -t dist/gravel-circuit-*-macos-arm64.zip
+          cd dist && shasum -a 256 -c ./*.sha256
+      - name: Stage native release assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: gravel-circuit-tagged-macos-arm64
+          path: dist/
+          if-no-files-found: error

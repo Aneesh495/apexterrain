@@ -228,14 +228,17 @@ void inputs() {
 }
 void integration(const std::filesystem::path& tmp) {
     const auto tracks=load_tracks(asset_root()/"tracks");
-    check("original content inventory",tracks.size()==12&&vehicles().size()==8&&events().size()==12);
+    check("expanded content inventory",tracks.size()==24&&vehicles().size()==12&&events().size()==36);
+    check("preview rounds preserve track identities",std::ranges::all_of(preview_events(),[&](const Event& e){
+        return events()[preview_round(static_cast<std::size_t>(&e-preview_events().data()))].track==e.track;
+    }));
     int clean{};
     for (const auto& track:tracks) {
         Race r(track,{Format::trial,1,1,track.course().rain,.57,63,false},2,Tune{Compound::rain});
         while (!r.done()&&r.tick()<30000) r.step({},true);
         clean+=r.player().outcome==Outcome::finished&&r.player().sectors.size()==6&&r.player().penalty==0;
     }
-    check("all courses have clean time trials",clean==12);
+    check("all courses have clean time trials",clean==24);
     const auto& t=tracks.front();
     Race r(t,{Format::trial,1,1,.1,.57,7,false},0);
     auto log=replay_header(r);
@@ -277,7 +280,7 @@ void integration(const std::filesystem::path& tmp) {
     wheel_profile.settings.invert_brake=true;
     write_profile(tmp/"wheel.save",wheel_profile);
     const auto saved_wheel=read_profile(tmp/"wheel.save").settings;
-    check("profile v4 persists wheel polarity",saved_wheel.wheel&&saved_wheel.invert_steer&&
+    check("expanded profile persists wheel polarity",saved_wheel.wheel&&saved_wheel.invert_steer&&
           saved_wheel.invert_brake&&!saved_wheel.invert_throttle);
     {
         std::ofstream out(path,std::ios::app);

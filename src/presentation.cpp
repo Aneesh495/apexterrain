@@ -247,11 +247,12 @@ void Scene::set_track(const Track* track,double wetness) {
                             blend_color(colors_.dark,colors_.sky_bottom,.28+sample(random_)*.17),2});
     }
 }
-void Scene::atmosphere(int w,int h) const {
+void Scene::atmosphere(int w,int h,double wetness) const {
+    if (wetness<0) wetness=wetness_;
     const auto fog=Color{137,155,159,255};
-    DrawRectangleGradientV(0,0,w,h,blend_color(colors_.sky_top,fog,wetness_*.42),
-                           blend_color(colors_.sky_bottom,fog,wetness_*.35));
-    if (wetness_<.61) {
+    DrawRectangleGradientV(0,0,w,h,blend_color(colors_.sky_top,fog,wetness*.42),
+                           blend_color(colors_.sky_bottom,fog,wetness*.35));
+    if (wetness<.61) {
         DrawCircleGradient({w*.8f,h*.2f},static_cast<float>(h)*.092f,color(0xffe3af,125),color(0xffe3af,0));
         DrawCircle(w*4/5,h/5,static_cast<float>(h)*.031f,color(0xffedbd,223));
     }
@@ -326,7 +327,7 @@ void Scene::update_effects(const Race& race,double dt,bool enabled) {
                 if (tracks_.size()==720) tracks_.pop_front();
                 tracks_.push_back({w.contact+up*.033,w.contact+up*.033-e.vehicle.velocity*.029});
             }
-            if (!dusty&&wetness_<.35&&sliding<.13) continue;
+            if (!dusty&&race.wetness()<.35&&sliding<.13) continue;
             if (particles_.size()==310) particles_.pop_front();
             const Vec slight{sample(random_)-.5,.8+sample(random_),sample(random_)-.5};
             const auto tint=dusty?colors_.shoulder:color(0xced4c6);
@@ -339,7 +340,8 @@ void Scene::draw(Camera3D camera,const Race* race,const Vehicle* ghost,double al
     if (!track_) return;
     BeginMode3D(camera);
     rlDisableBackfaceCulling();
-    if (has_surface_) DrawModel(surface_,{0,0,0},1,WHITE);
+    const double rain_delta=race?std::max(0.,race->wetness()-wetness_):0.;
+    if (has_surface_) DrawModel(surface_,{0,0,0},1,blend_color(WHITE,color(0x85a7c2),rain_delta*.65));
     rlEnableBackfaceCulling();
     for (const auto& object:scenery_) {
         const auto& p=object.position; const auto& d=object.dimensions;
@@ -381,6 +383,16 @@ void Scene::draw(Camera3D camera,const Race* race,const Vehicle* ghost,double al
         }
         if (overlays||i+1==track_->gates().size())
             DrawLine3D(rl(p.center-side*p.half_width+up*.09),rl(p.center+side*p.half_width+up*.09),paint);
+    }
+    if (race&&race->rules().format==Format::endurance) {
+        const auto pit=track_->at(race->pit_distance());
+        const auto color=race->player().serviced?Color{108,157,130,255}:pop;
+        for (double s:{-7.,7.}) {
+            const auto marker=track_->at(pit.distance+s);
+            DrawLine3D(rl(lane_vertex(marker,marker.half_width*.45,.12)),
+                       rl(lane_vertex(marker,marker.half_width*.96,.12)),color);
+            facing_box(lane_vertex(marker,marker.half_width+.08,.55),marker.tangent,{.24,.9,.23},color);
+        }
     }
     if (overlays) {
         const auto& points=track_->road();

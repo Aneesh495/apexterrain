@@ -76,7 +76,8 @@ Replay replay_header(const Race&,int grid=0);
 void seal_replay(Replay&,const Race&);
 Replay read_replay(const std::filesystem::path&);
 void write_replay(const std::filesystem::path&,const Replay&);
-Race replay_race(const Replay&,const Track&,bool verify=true);
+Race replay_race(const Replay&,const Track&,bool verify=true,
+                 const std::function<void(const Race&)>& observe={});
 void telemetry_header(std::ostream&);
 void telemetry_sample(std::ostream&,const Race&,std::size_t index=0);
 }

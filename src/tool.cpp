@@ -82,35 +82,6 @@ void walkthrough(std::span<const Track> tracks,const std::filesystem::path& dest
     Race unassisted(track,rules,2,tune);
     recording(unassisted,dest,"oxide-unassisted");
 }
-void campaign(std::span<const Track> tracks,const std::filesystem::path& dest) {
-    std::filesystem::create_directories(dest);
-    const auto save=dest/"fresh.save";
-    require(!std::filesystem::exists(save),"campaign requires a fresh save path");
-    Profile p=read_profile(save);
-    std::ofstream out(dest/"campaign.csv");
-    require(static_cast<bool>(out),"could not open campaign observations");
-    out<<"round,track,outcome,time,gates,penalty,medal,credits,unlocked_rounds,serviced\n";
-    for (std::size_t i=0;i<events().size();++i) {
-        const auto& event=events()[i];
-        const auto car=p.unlocked(i%vehicles().size())?i%vehicles().size():0;
-        auto tune=road_setup(event.wetness,car);
-        if (event.track=="oxide") tune=Tune{Compound::rain,TireLaw::fitted,.05,.92,1.11,true,true};
-        Race race(track_by_id(tracks,event.track),event_rules(event,.57,static_cast<unsigned>(i+1)),car,tune,0,
-                  {p.fuel[car],p.damage[car]});
-        if (event.track=="oxide") recording(race,dest,"campaign-wet");
-        else while (race.player().outcome==Outcome::running&&race.tick()<cutoff) race.step({},true);
-        const auto medal=p.post_result(i,race);
-        out<<std::setprecision(12)<<i+1<<','<<event.track<<','<<outcome_name(race.player().outcome)<<','
-           <<race.player().finish_time<<','<<race.player().sectors.size()<<','<<race.player().penalty<<','
-           <<medal<<','<<p.credits<<','<<p.cleared()<<','<<race.player().serviced<<'\n';
-        out.flush();
-        result(race,std::cout);
-        require(medal>0&&p.cleared()==i+1,"campaign progression halted");
-        write_profile(save,p);
-        p=read_profile(save);
-        require(p.cleared()==i+1,"campaign save lost completed event");
-    }
-}
 void profiles(std::span<const Track> tracks,const std::filesystem::path& dest) {
     const auto& track=track_by_id(tracks,"saltglass");
     for (std::size_t i=0;i<vehicles().size();++i) {
@@ -220,12 +191,14 @@ int main(int argc,char** argv) {
         if (method=="career-audit") career_tool::audit(tracks,dest);
         else if (method=="career-playthrough") career_tool::playthrough(tracks,dest,argc>3?std::stoul(argv[3]):0);
         else if (method=="course-check") career_tool::courses(tracks,dest);
+        else if (method=="career-demo") career_tool::comparison(tracks,dest);
         else if (method=="career-ai") career_tool::heldout(tracks,dest,argc>3?std::stoul(argv[3]):0);
         else if (method=="audit-replay") {
             const auto replay=read_replay(dest);
-            career_tool::replay(replay_race(replay,track_by_id(tracks,replay.track)),std::cout);
+            career_tool::replay(replay,track_by_id(tracks,replay.track),std::cout);
         } else if (method=="cook") cook(tracks,dest);
-        else if (method=="campaign") campaign(tracks,dest);
+        else if (method=="campaign") career_tool::playthrough(tracks,dest,0);
+        else if (method=="career-smoke") career_tool::playthrough(tracks,dest,0,3);
         else if (method=="profiles") profiles(tracks,dest);
         else if (method=="walkthrough") walkthrough(tracks,dest);
         else if (method=="verify-replay") {

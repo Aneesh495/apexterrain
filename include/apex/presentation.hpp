@@ -35,7 +35,7 @@ public:
     Scene(const Scene&)=delete;
     Scene& operator=(const Scene&)=delete;
     void set_track(const Track*,double wetness);
-    void atmosphere(int screen_width,int screen_height) const;
+    void atmosphere(int screen_width,int screen_height,double wetness=-1) const;
     void update_effects(const Race&,double dt,bool enabled);
     void draw(Camera3D,const Race*,const Vehicle* ghost,double blend,bool effects,bool overlays=false);
     Camera3D orbit(double time) const;
