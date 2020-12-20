@@ -47,9 +47,9 @@ void Game::section(const std::string& name,float x,float y) {
     text(fonts_.display,name,x,y,45,cream,-.65f);
 }
 void Game::draw() {
-    scene_.atmosphere(static_cast<int>(frame_.width),static_cast<int>(frame_.height));
     const bool on_track=page_==Page::race||page_==Page::pause||page_==Page::result;
     const auto* active=on_track?race_.get():nullptr;
+    scene_.atmosphere(static_cast<int>(frame_.width),static_cast<int>(frame_.height),active?active->wetness():-1);
     const auto alpha=unit(accumulator_/tick_seconds);
     const auto camera=active?scene_.follow(*active,camera_,alpha,profile_.settings.shake):scene_.orbit(GetTime());
     const Vehicle* ghost=active&&ghost_race_&&ghost_tick_>360&&!ghost_race_->done()?&ghost_race_->player().vehicle:nullptr;

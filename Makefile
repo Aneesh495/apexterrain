@@ -47,7 +47,7 @@ track-cook: $(BUILD)/apex-tool
 	$(BUILD)/apex-tool cook $(BUILD)/cooked
 data: track-cook
 campaign-smoke: $(BUILD)/apex-tool
-	$(BUILD)/apex-tool campaign "$$(mktemp -d "$(BUILD)/campaign.XXXXXX")"
+	$(BUILD)/apex-tool career-smoke "$$(mktemp -d "$(BUILD)/campaign.XXXXXX")"
 telemetry: $(BUILD)/apex-tool
 	$(BUILD)/apex-tool profiles $(BUILD)/telemetry
 playtest: $(BUILD)/gravel-circuit
