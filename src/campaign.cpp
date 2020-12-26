@@ -55,7 +55,7 @@ constexpr std::array<Event,event_count> career{{
     {"Ember Championship","caldera",Format::rallycross,1,4,133,.52,Start::standing,.74,true,2},
 }};
 constexpr std::array<std::string_view,6> tiers{
-    "Club License","Gravel Stages","Forest and Snow","Factory Challenge","High Country","Ember Finals"
+    "Club Racing","Gravel Stages","Forest and Snow","Factory Challenge","High Country","Ember Finals"
 };
 }
 std::span<const Event> preview_events() { return preview; }

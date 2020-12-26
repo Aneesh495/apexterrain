@@ -240,6 +240,28 @@ void integration(const std::filesystem::path& tmp) {
     }
     check("all courses have clean time trials",clean==24);
     const auto& t=tracks.front();
+    const auto& snow=track_by_id(tracks,"hoarfrost");
+    check("snow has a distinct wet traction limit",
+          surface_grip(Surface::snow,.8)<surface_grip(Surface::gravel,.8));
+    auto standing=Race(t,{Format::trial,1,1,0,.57,1,false},0);
+    auto flying=Race(t,{.format=Format::trial,.start=Start::flying},0);
+    check("flying start sets translational and wheel launch speed",
+          standing.player().vehicle.speed()==0&&near(flying.player().vehicle.speed(),12,1e-10)&&
+          near(flying.player().vehicle.wheels[0].omega*vehicles()[0].wheel_radius,12,1e-10));
+    Race rain(snow,{.format=Format::trial,.wetness=.2,.final_wetness=.8},0);
+    while (rain.tick()<3960) rain.step();
+    check("weather reaches midpoint on the race clock",near(rain.wetness(),.5,1e-10));
+    auto regular=place_vehicle(vehicles()[9],snow,35,0,.70);
+    auto soft=regular;
+    auto low=Tune{.compound=Compound::gravel,.pressure_kpa=165};
+    auto reference=low;
+    reference.pressure_kpa=200;
+    for (int i=0;i<80;++i) {
+        step_vehicle(regular,vehicles()[9],reference,Control{.throttle=.75},snow,.70);
+        step_vehicle(soft,vehicles()[9],low,Control{.throttle=.75},snow,.70);
+    }
+    check("pressure changes contact grip under identical inputs",
+          soft.wheels[0].grip>regular.wheels[0].grip&&std::abs(soft.speed()-regular.speed())>1e-4);
     Race r(t,{Format::trial,1,1,.1,.57,7,false},0);
     auto log=replay_header(r);
     PursuitState driver;
