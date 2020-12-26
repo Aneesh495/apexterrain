@@ -67,7 +67,7 @@ test: $(BUILD)/physics-tests
 
 .PHONY: acceptance verify
 acceptance:
-	python3 tools/run_evidence.py --profile "$(or $(PROFILE),diagnostic)" --run-id "$(RUN_ID)" $(GPU) $(if $(MACHINE_CAP_BYTES),--machine-cap "$(MACHINE_CAP_BYTES)")
+	python3 tools/run_career.py --run-id "$(RUN_ID)" $(GPU) $(if $(JOBS),--jobs "$(JOBS)")
 verify:
 	python3 tools/verify.py "$(EVIDENCE)" --repo . --expected "$$(git rev-parse "$(or $(EXPECTED),HEAD)^{commit}")" $(if $(VERIFY_BUILD_DIR),--verify-build-dir "$(VERIFY_BUILD_DIR)")
 
@@ -81,10 +81,14 @@ docs:
 	sh docs/render.sh
 
 CAREER_EVIDENCE ?= $(BUILD)/career
-.PHONY: career-audit career-playthrough course-check
+.PHONY: career-audit career-playthrough course-check career-verify career-demo
 career-audit: $(BUILD)/apex-tool
 	$(BUILD)/apex-tool career-audit "$(CAREER_EVIDENCE)"
 career-playthrough: $(BUILD)/apex-tool
 	$(BUILD)/apex-tool career-playthrough "$(CAREER_EVIDENCE)/witness-$(or $(WITNESS),0)" "$(or $(WITNESS),0)"
 course-check: $(BUILD)/apex-tool
 	$(BUILD)/apex-tool course-check "$(CAREER_EVIDENCE)"
+career-verify:
+	python3 tools/career_verify.py "$(EVIDENCE)" --expected "$(or $(EXPECTED),HEAD)"
+career-demo: $(BUILD)/apex-tool
+	$(BUILD)/apex-tool career-demo "$(CAREER_EVIDENCE)/comparison"

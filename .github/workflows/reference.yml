@@ -1,4 +1,4 @@
-name: Reference machine evaluation
+name: Career reference machine evaluation
 on:
   workflow_dispatch:
     inputs:
@@ -20,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build, measure and verify on the reference desktop
-        run: make acceptance PROFILE=full RUN_ID="$RUN_ID"
+        run: make acceptance RUN_ID="$RUN_ID" GPU=--gpu
       - name: Retain raw observations, including failures
         if: always()
         uses: actions/upload-artifact@v4

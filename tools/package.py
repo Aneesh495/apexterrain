@@ -6,6 +6,7 @@ import os
 import pathlib
 import plistlib
 import platform
+import re
 import shutil
 import subprocess
 import tempfile
@@ -29,6 +30,7 @@ def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--build",default="build",type=pathlib.Path)
     parser.add_argument("--output",default="dist",type=pathlib.Path)
+    parser.add_argument("--revision",help=argparse.SUPPRESS)
     args=parser.parse_args()
     if (platform.system(),platform.machine())!=("Darwin","arm64"):
         parser.error("this binary package requires a macOS arm64 build")
@@ -44,7 +46,9 @@ def main():
     tools=["codesign","ditto","lipo","otool"]
     if any(not shutil.which(tool) for tool in tools):
         raise RuntimeError("Apple command line developer tools are required")
-    rev=command("git","-C",str(project),"rev-parse","HEAD")
+    rev=args.revision or command("git","-C",str(project),"rev-parse","HEAD")
+    if re.fullmatch(r"[0-9a-f]{40}",rev) is None:
+        parser.error("invalid source revision")
     with tempfile.TemporaryDirectory(prefix="gravel-package-",dir=release) as work:
         work=pathlib.Path(work)
         app=work/BUILD_NAME

@@ -15,9 +15,9 @@ void screenshot(const std::filesystem::path& file) {
     if (!saved) throw std::runtime_error("could not export render capture");
 }
 }
-Game::Game(std::filesystem::path state,std::filesystem::path capture,bool real_time_capture)
+Game::Game(std::filesystem::path state,std::filesystem::path capture,bool real_time_capture,bool career_capture)
     :state_(std::move(state)),capture_(std::move(capture)),tracks_(load_tracks(asset_root()/"tracks")),
-     real_time_capture_(real_time_capture) {
+     career_capture_(career_capture),real_time_capture_(real_time_capture) {
     save_path_=state_/"career.save";
     const auto recovery=state_/"career-recovered.save";
     try { profile_=read_profile(save_path_); }
@@ -46,7 +46,10 @@ void Game::loop() {
     while (!WindowShouldClose()&&!capture_exit_) {
         frame_.begin();
         const double dt=std::min(.10,static_cast<double>(GetFrameTime()));
-        if (!capture_.empty()) pilot_capture(dt);
+        if (!capture_.empty()) {
+            if (career_capture_) pilot_career_capture(dt);
+            else pilot_capture(dt);
+        }
         update(dt);
         BeginDrawing();
         ClearBackground(BLACK);
@@ -191,7 +194,7 @@ void Game::tick(Control control) {
     } else {
         if (pilot_) {
             control=race_->planned_control(0,pilot_state_);
-            if (race_->seconds()>=8.5&&race_->seconds()<9.22) {control.throttle=0;control.brake=1;}
+            if (!career_capture_&&race_->seconds()>=8.5&&race_->seconds()<9.22) {control.throttle=0;control.brake=1;}
         }
         const auto quantized=RecordedControl::from(control);
         if (record_.ticks.size()<260000) record_.ticks.push_back(quantized);
@@ -281,6 +284,45 @@ void Game::update(double dt) {
     audio_.update(race_&&page_==Page::race?&race_->player().vehicle:nullptr,profile_.settings.volume);
 }
 void Game::emit_capture(const char* name) { capture_pending_=name; }
+void Game::pilot_career_capture(double dt) {
+    capture_time_+=dt;
+    if (capture_phase_==0&&capture_time_>.35) {
+        if (profile_.cleared()!=0||profile_.qualified(0)) throw std::runtime_error("career capture needs a fresh profile");
+        select_round(0);
+        page(Page::campaign);
+        emit_capture("00-license-entry.png");
+        capture_phase_=1;
+    } else if (capture_phase_==1&&capture_time_>.8) {
+        pilot_=true;
+        start_event(true);
+        if (page_!=Page::race) throw std::runtime_error("license qualifying failed to start");
+        capture_phase_=2;
+    } else if (capture_phase_==2&&page_==Page::result) {
+        if (!qualification_passed_) throw std::runtime_error("license qualification failed");
+        emit_capture("01-qualifying-result.png");
+        std::filesystem::copy_file(state_/"last-session.replay",capture_/"license-qualifying.replay");
+        capture_phase_=3;
+        capture_time_=0;
+    } else if (capture_phase_==3&&capture_time_>.35) {
+        start_event();
+        if (page_!=Page::race) throw std::runtime_error("license race failed to start");
+        capture_phase_=4;
+    } else if (capture_phase_==4&&race_->seconds()>8) {
+        show_telemetry_=true;
+        emit_capture("02-license-telemetry.png");
+        capture_phase_=5;
+    } else if (capture_phase_==5&&page_==Page::result) {
+        if (profile_.cleared()!=1) throw std::runtime_error("license result did not advance the profile");
+        emit_capture("03-license-award.png");
+        std::filesystem::copy_file(state_/"last-session.replay",capture_/"license-race.replay");
+        std::filesystem::copy_file(state_/"last-telemetry.csv",capture_/"license-race.csv");
+        std::filesystem::copy_file(save_path_,capture_/"career.save");
+        capture_phase_=6;
+        capture_time_=0;
+    } else if (capture_phase_==6&&capture_time_>.30) {
+        capture_exit_=true;
+    }
+}
 void Game::pilot_capture(double dt) {
     capture_time_+=dt;
     if (capture_phase_==0&&capture_time_>.35) {emit_capture("00-menu.png");capture_phase_=1;}
@@ -322,14 +364,17 @@ int main(int argc,char** argv) {
         std::filesystem::path state=configured?configured:"build/local-state";
         std::filesystem::path capture;
         int w=1280,h=800;
-        bool real_time_capture=false;
+        bool real_time_capture=false,career_capture=false;
         for (int i=1;i<argc;++i) {
             const std::string flag=argv[i];
             if (flag=="--capture"&&i+1<argc) capture=std::filesystem::absolute(argv[++i]);
-            else if (flag=="--real-time-capture") real_time_capture=true;
+            else if (flag=="--capture-career"&&i+1<argc) {
+                capture=std::filesystem::absolute(argv[++i]);
+                career_capture=true;
+            } else if (flag=="--real-time-capture") real_time_capture=true;
             else if (flag=="--state"&&i+1<argc) state=std::filesystem::absolute(argv[++i]);
             else if (flag=="--size"&&i+2<argc) {w=std::stoi(argv[++i]);h=std::stoi(argv[++i]);}
-            else throw std::runtime_error("usage: gravel-circuit [--state directory] [--capture directory] [--size width height] [--real-time-capture]");
+            else throw std::runtime_error("usage: gravel-circuit [--state directory] [--capture directory | --capture-career directory] [--size width height] [--real-time-capture]");
         }
         SetTraceLogLevel(LOG_WARNING);
         SetConfigFlags(FLAG_WINDOW_RESIZABLE|FLAG_MSAA_4X_HINT);
@@ -338,7 +383,7 @@ int main(int argc,char** argv) {
         SetExitKey(KEY_NULL);
         SetWindowMinSize(850,530);
         {
-            Game game(state,capture,real_time_capture);
+            Game game(state,capture,real_time_capture,career_capture);
             game.loop();
         }
         CloseWindow();
