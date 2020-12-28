@@ -1,0 +1,25 @@
+digraph Championship {
+  graph [rankdir=LR, bgcolor="white", pad=0.25];
+  node [shape=box, style="rounded,filled", color="#3b6267", fillcolor="#e8f1ef", fontname="Helvetica"];
+  edge [color="#34575e", fontname="Helvetica", fontsize=10];
+  preview [label="V1–V4 save\n12 legacy medal identities"];
+  garage [label="Garage\nTire, pressure, brake bias, service"];
+  entry [label="Qualification\nSolo ordered sectors and a time limit"];
+  event [label="Race or next heat\nSame Race::step path for all drivers"];
+  classify [label="Classify field\nElapsed, penalties, pursuit delay"];
+  award [label="Award medal\nHeat points and cumulative time"];
+  save [label="V5 profile\nGrid, condition, medals and partial series"];
+  credits [label="Six tiers cleared\nCredits and course time trials"];
+  audit [label="Independent replay auditor\nSwept gates, timing, awards and state"];
+  preview -> save;
+  garage -> entry;
+  entry -> event;
+  event -> classify;
+  classify -> event [label="More heats"];
+  classify -> award [label="Final heat or one race"];
+  award -> save;
+  save -> event [label="Qualified car and saved grid"];
+  save -> credits;
+  event -> audit [style=dashed,label="Quantized input"];
+  award -> audit [style=dashed,label="Progress claims"];
+}
