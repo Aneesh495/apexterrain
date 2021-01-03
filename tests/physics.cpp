@@ -256,7 +256,7 @@ void integration(const std::filesystem::path& tmp) {
     auto low=Tune{.compound=Compound::gravel,.pressure_kpa=165};
     auto reference=low;
     reference.pressure_kpa=200;
-    for (int i=0;i<80;++i) {
+    for (int i=0;i<240;++i) {
         step_vehicle(regular,vehicles()[9],reference,Control{.throttle=.75},snow,.70);
         step_vehicle(soft,vehicles()[9],low,Control{.throttle=.75},snow,.70);
     }

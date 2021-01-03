@@ -210,13 +210,12 @@ int main(int argc,char** argv) {
             const auto replay=read_replay(dest);
             require(replay.rules.format==Format::trial&&replay.rules.entrants==1,"only solo time trial ghosts can be shared");
             const auto race=replay_race(replay,track_by_id(tracks,replay.track));
-            require(race.player().outcome==Outcome::finished&&race.player().penalty==0&&std::isfinite(race.player().best_lap),
-                    "ghost must have a clean finish");
+            require(ghost_eligible(race),"ghost must have a clean single-lap standing-start finish with constant wetness");
             const auto path=ghost_path(argv[3],replay.track,replay.car,replay.rules.wetness);
             if (std::filesystem::exists(path)) {
                 const auto old=read_replay(path);
                 const auto verified=replay_race(old,race.track());
-                require(!std::isfinite(verified.player().best_lap)||verified.player().best_lap>race.player().best_lap,
+                require(!ghost_eligible(verified)||verified.player().best_lap>race.player().best_lap,
                         "an equal or faster verified ghost is already present");
             }
             write_replay(path,replay);
