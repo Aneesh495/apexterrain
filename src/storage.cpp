@@ -319,6 +319,12 @@ Control RecordedControl::to_control() const {
     return {throttle/4096.,brake/4096.,steer/4096.,static_cast<bool>(buttons&1),static_cast<bool>(buttons&2),
             static_cast<bool>(buttons&4),static_cast<bool>(buttons&8),static_cast<bool>(buttons&16)};
 }
+bool ghost_eligible(const Race& race) {
+    const auto& rules=race.rules();
+    const auto& player=race.player();
+    return rules.format==Format::trial&&rules.entrants==1&&rules.laps==1&&rules.start==Start::standing&&
+        rules.final_wetness<0&&player.outcome==Outcome::finished&&player.penalty==0&&std::isfinite(player.best_lap);
+}
 std::filesystem::path ghost_path(const std::filesystem::path& root,std::string_view track,std::size_t car,double wetness) {
     const int wet=static_cast<int>(std::round(unit(wetness)*100));
     return root/"ghosts"/(std::string(track)+"-"+std::string(vehicles()[car].id)+"-"+std::to_string(wet)+".replay");
