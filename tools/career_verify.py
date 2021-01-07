@@ -119,8 +119,9 @@ def read_input(path):
     return session, conditions, tune, initial, result, lines[5+(version==3):]
 
 
-def replay(engine, assets, path):
+def replay(engine, assets, path, expected_course=None):
     session, conditions, tune, initial, claim, controls = read_input(path)
+    check(expected_course is None or session["track"] == expected_course, "career replay input mismatch")
     trace = tool(engine, assets, "audit-replay", path)
     entrants, timings, laps = {}, collections.defaultdict(list), collections.defaultdict(list)
     gates = collections.defaultdict(list)
@@ -199,7 +200,7 @@ def verify_career(root, slots, fleet, engine, assets, witness):
                   "missing or out-of-order career session")
             path = folder/f"{r}-{name}.replay"
             check(10 <= float(row["tire_c"]) <= 145 and 0 <= float(row["wear"]) <= 1, "impossible tire state")
-            session, conditions, tune, initial, digest, controls, order, sectors, _ = replay(engine, assets, path)
+            session, conditions, tune, initial, digest, controls, order, sectors, _ = replay(engine, assets, path, event["track"])
             player = order[0]
             outcome,time,_,penalty,_,serviced,fuel,damage,temp,wear,_ = player
             car = fleet[int(session["car"])]["id"]
