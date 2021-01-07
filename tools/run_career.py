@@ -67,7 +67,7 @@ def negative_controls(out, command):
         ("impossible-tire",lambda p:change_row(p/"witness-0/progress.tsv","tire_c","175"),"impossible tire state",True),
         ("invalid-award",lambda p:change_row(p/"witness-0/progress.tsv","medal","3"),"invalid championship award",True),
         ("changed-control",lambda p:change_replay(p,"control"),"physical result",True),
-        ("input-mismatch",lambda p:change_replay(p,"course"),"physical result",True),
+        ("input-mismatch",lambda p:change_replay(p,"course"),"career replay input mismatch",True),
         ("missing-replay",lambda p:(p/"witness-0/1-qualifying.replay").unlink(),"missing or oversized replay",True),
         ("unhashed-corruption",lambda p:(p/"witness-0/1-qualifying.replay").write_text("truncated"),"artifact checksum",False),
     )
