@@ -378,7 +378,31 @@ def verify_comparison(root, engine, assets):
             check(abs(delta["brake_j"])+abs(delta["tire_j"])>1e-4,"setup produced no physical change")
             differences[f"{course}-{level}"] = delta
     check(len(rows)==16,"comparison denominator")
-    return differences
+    full = table(directory/"hoarfrost-full-laps.tsv")
+    check([row["arm"] for row in full] == ["base","tuned"], "Hoarfrost full comparison denominator")
+    duel = {}
+    common = None
+    for row in full:
+        arm = row["arm"]
+        path = directory/f"hoarfrost-full-{arm}.replay"
+        session, conditions, tune, initial, _, controls, order, sectors, motion = replay(engine,assets,path,"hoarfrost")
+        prefix_session, prefix_conditions, prefix_tune, prefix_initial, _, prefix = read_input(
+            directory/f"hoarfrost-steady-{arm}.replay")
+        count = int(row["same_input_ticks"])
+        check((session,conditions,tune,initial) == (prefix_session,prefix_conditions,prefix_tune,prefix_initial)
+              and controls[:count] == prefix and len(prefix)==count, "full comparison input mismatch")
+        check(common is None or common==prefix,"full comparison did not use the same control prefix")
+        common=prefix
+        steer = controls[count-1].split()[2]
+        check(len(controls)-count <= 300 and all(c == f"1024 0 {steer} 0" for c in controls[count:]),
+              "invalid full comparison continuation")
+        player = order[0]
+        check(player[0]=="FINISHED" and len(sectors[0])==6 and player[3]==0,"full comparison lap is incomplete")
+        for key,value in zip(("finish_tick","finish_s","brakes_j","tire_j","penalty_s"),
+                             (len(controls),player[1],motion[2],motion[3],player[3])):
+            same(row[key],value,"full comparison result mismatch")
+        duel[arm] = {"seconds":player[1],"brakes_j":motion[2],"tire_j":motion[3],"finish_tick":len(controls)}
+    return differences,duel
 
 
 def verify_all(directory, engine, assets):
@@ -388,9 +412,9 @@ def verify_all(directory, engine, assets):
     a = {(x["round"],x["session"]):x["state"] for x in first}
     b = {(x["round"],x["session"]):x["state"] for x in second if x["session"]!="retry"}
     check(a.keys()==b.keys() and all(a[k]!=b[k] for k in a), "reused career witness")
+    comparison,duel=verify_comparison(directory,engine,assets)
     return {"events":len(slots),"courses":EXPECTED_COURSE_COUNT,"vehicles":len(fleet),"witnesses":witnesses,
-            "ai":verify_ai(directory,slots,fleet,engine,assets),
-            "comparison":verify_comparison(directory,engine,assets)}
+            "ai":verify_ai(directory,slots,fleet,engine,assets),"comparison":comparison,"finished_setup_laps":duel}
 
 
 def main():
