@@ -148,6 +148,23 @@ void playthrough(std::span<const Track> tracks,const std::filesystem::path& dest
     }
     check(rounds<event_count||profile.complete(),"credits did not unlock");
 }
+namespace {
+void finish_comparison(Race& race,Replay record,const std::filesystem::path& dest,std::string_view arm,
+                       std::ostream& out) {
+    const auto shared_ticks=record.ticks.size();
+    const RecordedControl extension{1024,0,record.ticks.back().steer,0};
+    while (!race.done()&&record.ticks.size()<shared_ticks+300) {
+        record.ticks.push_back(extension);
+        race.step(extension.to_control());
+    }
+    const auto& e=race.player();
+    check(e.outcome==Outcome::finished&&e.sectors.size()==6,"Hoarfrost comparison did not finish both laps");
+    seal_replay(record,race);
+    write_replay(dest/("hoarfrost-full-"+std::string(arm)+".replay"),record);
+    out<<arm<<'\t'<<shared_ticks<<'\t'<<race.tick()<<'\t'<<e.finish_time<<'\t'<<e.vehicle.energy.brakes
+       <<'\t'<<e.vehicle.energy.tire<<'\t'<<e.penalty<<std::endl;
+}
+}
 void comparison(std::span<const Track> tracks,const std::filesystem::path& dest) {
     std::filesystem::create_directories(dest);
     auto summary=report(dest/"comparison.tsv",
@@ -194,6 +211,12 @@ void comparison(std::span<const Track> tracks,const std::filesystem::path& dest)
                 summary<<id<<'\t'<<difficulty<<'\t'<<arm<<'\t'<<race->tick()<<'\t'<<e.progress
                        <<'\t'<<e.vehicle.speed()<<'\t'<<e.vehicle.energy.brakes<<'\t'<<e.vehicle.energy.tire
                        <<'\t'<<outcome_name(e.outcome)<<'\t'<<e.finish_time<<std::endl;
+            }
+            if (course=="hoarfrost"&&difficulty==.40) {
+                auto duel=report(dest/"hoarfrost-full-laps.tsv",
+                    "arm\tsame_input_ticks\tfinish_tick\tfinish_s\tbrakes_j\ttire_j\tpenalty_s");
+                finish_comparison(standard,std::move(base),dest,"base",duel);
+                finish_comparison(modified,std::move(variant),dest,"tuned",duel);
             }
         }
     }
