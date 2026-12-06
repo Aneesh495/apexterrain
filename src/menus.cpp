@@ -151,7 +151,7 @@ void Game::draw_campaign(float x,float y,float w) {
     const auto grid=qualified?"P"+std::to_string(progress.grid+1):open?"QUALIFY FIRST":"FINISH PREVIOUS";
     const auto entry=e.heats>1?"Start heat "+std::to_string(progress.heat+1)+" / "+std::to_string(e.heats):"Start event";
     if (button(row(x,by,w),entry,grid,open&&qualified,true)) {start_event();return;}
-    const auto target=progress.heat>0?"SERIES IN PROGRESS":time_text(qualifying_target(e)*1.4);
+    const auto target=progress.heat>0?std::string(vehicles()[progress.car].name):time_text(qualifying_target(e)*1.4);
     if (button(row(x,by+47,w),"Qualifying",target,open&&progress.heat==0)) {start_event(true);return;}
     if (button(row(x,by+94,w*.5f-4,38),"Previous round",{},round_>0)) {select_round(round_-1);return;}
     if (button(row(x+w*.5f+4,by+94,w*.5f-4,38),"Next round",{},round_+1<events().size())) {select_round(round_+1);return;}
