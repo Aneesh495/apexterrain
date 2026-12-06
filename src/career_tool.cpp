@@ -62,27 +62,35 @@ void audit(std::span<const Track> tracks,const std::filesystem::path& dest) {
              <<'\t'<<v.spring<<'\t'<<v.damper<<'\t'<<v.travel<<'\t'<<v.peak_torque<<'\t'<<v.max_rpm
              <<'\t'<<v.final_drive<<'\t'<<v.brakes<<'\t'<<v.front_brake<<'\t'<<v.tank<<'\n';
 }
-void playthrough(std::span<const Track> tracks,const std::filesystem::path& dest,unsigned witness) {
+void playthrough(std::span<const Track> tracks,const std::filesystem::path& dest,unsigned witness,std::size_t rounds) {
     check(witness<=1,"witness must be 0 or 1");
+    check(rounds>0&&rounds<=event_count,"playthrough rounds out of range");
     std::filesystem::create_directories(dest);
     const auto save=dest/"career.save";
     check(!std::filesystem::exists(save),"playthrough requires a fresh profile");
     auto out=report(dest/"progress.tsv",
-        "round\tsession\tcar\toutcome\ttime\tsectors\tpenalty\tserviced\tmedal\tpoints\tcredits\tcleared\theat\tstate");
+        "round\tsession\tcar\toutcome\ttime\tsectors\tpenalty\tserviced\tmedal\tpoints\tcredits\tcleared\theat\tstate\ttire_c\twear");
+    auto actions=report(dest/"garage.tsv","round\tcar\taction\tcredits\tfuel\tdamage\tcompound");
     Profile profile;
+    const auto action=[&](std::size_t round,std::string_view name) {
+        const auto car=profile.selected;
+        actions<<round+1<<'\t'<<vehicles()[car].id<<'\t'<<name<<'\t'<<profile.credits<<'\t'
+               <<profile.fuel[car]<<'\t'<<profile.damage[car]<<'\t'<<static_cast<unsigned>(profile.tunes[car].compound)<<std::endl;
+    };
     profile.settings.difficulty=witness?.48:.57;
     const auto observe=[&](std::size_t round,std::string_view session,const Race& race,unsigned medal) {
         const auto& e=race.player();
         out<<round+1<<'\t'<<session<<'\t'<<vehicles()[e.car].id<<'\t'<<outcome_name(e.outcome)
            <<'\t'<<e.finish_time<<'\t'<<e.sectors.size()<<'\t'<<e.penalty<<'\t'<<e.serviced<<'\t'
            <<medal<<'\t'<<profile.points()<<'\t'<<profile.credits<<'\t'<<profile.cleared()
-           <<'\t'<<profile.rounds[round].heat<<'\t'<<race.state_hash()<<std::endl;
+           <<'\t'<<profile.rounds[round].heat<<'\t'<<race.state_hash()
+           <<'\t'<<e.vehicle.wheels[0].temperature<<'\t'<<e.vehicle.wheels[0].wear<<std::endl;
     };
     const auto checkpoint=[&]{
         write_profile(save,profile);
         profile=read_profile(save);
     };
-    for (std::size_t round=0;round<events().size();++round) {
+    for (std::size_t round=0;round<rounds;++round) {
         const auto& event=events()[round];
         const auto& track=track_by_id(tracks,event.track);
         profile.selected=0;
@@ -109,15 +117,21 @@ void playthrough(std::span<const Track> tracks,const std::filesystem::path& dest
             check(denied==0&&retry.player().outcome==Outcome::dnf&&retry.player().penalty==30&&
                   profile.damage[profile.selected]>.10,"recovery and retry path did not execute");
             checkpoint();
-            check(profile.repair(profile.selected)&&profile.refuel(profile.selected),"garage recovery failed");
+            check(profile.repair(profile.selected),"garage repair failed");
             checkpoint();
+            action(round,"repair");
+            check(profile.refuel(profile.selected),"garage refuel failed");
+            checkpoint();
+            action(round,"refuel");
         }
         if (witness&&round==14) {
             check(profile.tunes[profile.selected].compound==Compound::rain,"wet setup unavailable");
             profile.tunes[profile.selected].compound=Compound::gravel;
             checkpoint();
+            action(round,"gravel");
             profile.tunes[profile.selected].compound=Compound::rain;
             checkpoint();
+            action(round,"rain");
         }
         for (unsigned heat=0;heat<event.heats;++heat) {
             auto race=profile.enter(round,track,false);
@@ -132,7 +146,57 @@ void playthrough(std::span<const Track> tracks,const std::filesystem::path& dest
         check(profile.cleared()==round+1,"saved profile lost progression");
         std::cout<<"Round "<<round+1<<" / "<<events().size()<<" "<<event.title<<std::endl;
     }
-    check(profile.complete(),"credits did not unlock");
+    check(rounds<event_count||profile.complete(),"credits did not unlock");
+}
+void comparison(std::span<const Track> tracks,const std::filesystem::path& dest) {
+    std::filesystem::create_directories(dest);
+    auto summary=report(dest/"comparison.tsv",
+        "course\tskill\tarm\tsame_input_ticks\ttrack_distance_m\tspeed_m_s\tbrake_j\ttire_j\tfinish\ttime_s");
+    for (const auto id:{"oxide","hoarfrost","gantry","basaltrun"}) {
+        const auto& track=track_by_id(tracks,id);
+        const std::string_view course=id;
+        const std::size_t car=course=="oxide"?2:course=="hoarfrost"?9:course=="gantry"?10:11;
+        const double wet=course=="oxide"?.88:track.course().rain;
+        const auto reference=setup(track,wet);
+        auto tuned=reference;
+        if (course=="oxide") tuned.brake_bias=.025;
+        else if (course=="hoarfrost") tuned.pressure_kpa=170;
+        else if (course=="gantry") tuned.spring_scale=1.18;
+        else tuned.final_scale=1.15;
+        for (const auto difficulty:{.40,.72}) {
+            const Rules rules{Format::trial,1,1,wet,difficulty,61,false};
+            Race standard(track,rules,car,reference), modified(track,rules,car,tuned);
+            auto base=replay_header(standard), variant=replay_header(modified);
+            const auto stem=std::string(id)+(difficulty<.5?"-steady":"-fast");
+            auto telemetry_a=std::ofstream(dest/(stem+"-base.csv"));
+            auto telemetry_b=std::ofstream(dest/(stem+"-tuned.csv"));
+            check(static_cast<bool>(telemetry_a)&&static_cast<bool>(telemetry_b),"comparison telemetry open failed");
+            telemetry_header(telemetry_a);telemetry_header(telemetry_b);
+            PursuitState driver;
+            while (!standard.done()&&!modified.done()&&standard.tick()<max_ticks) {
+                auto control=standard.planned_control(0,driver);
+                if (standard.seconds()>=8&&standard.seconds()<9) {control.throttle=0;control.brake=.85;}
+                const auto input=RecordedControl::from(control);
+                base.ticks.push_back(input);variant.ticks.push_back(input);
+                standard.step(input.to_control());modified.step(input.to_control());
+                if (standard.tick()%12==0||standard.done()||modified.done()) {
+                    telemetry_sample(telemetry_a,standard);
+                    telemetry_sample(telemetry_b,modified);
+                }
+            }
+            check(standard.done()||modified.done(),"comparison reached tick ceiling");
+            for (const auto& pair:{std::pair{&standard,&base},std::pair{&modified,&variant}}) {
+                const auto* race=pair.first;
+                const auto& e=race->player();
+                const std::string arm=race==&standard?"base":"tuned";
+                seal_replay(*pair.second,*race);
+                write_replay(dest/(stem+"-"+arm+".replay"),*pair.second);
+                summary<<id<<'\t'<<difficulty<<'\t'<<arm<<'\t'<<race->tick()<<'\t'<<e.progress
+                       <<'\t'<<e.vehicle.speed()<<'\t'<<e.vehicle.energy.brakes<<'\t'<<e.vehicle.energy.tire
+                       <<'\t'<<outcome_name(e.outcome)<<'\t'<<e.finish_time<<std::endl;
+            }
+        }
+    }
 }
 void courses(std::span<const Track> tracks,const std::filesystem::path& dest) {
     std::filesystem::create_directories(dest);
@@ -162,7 +226,9 @@ void heldout(std::span<const Track> tracks,const std::filesystem::path& dest,uns
         rules.wetness=(i%9)*.125;
         const auto car=(i/7)%vehicles().size();
         Race race(t,rules,car,setup(t,rules.wetness),i%rules.entrants);
-        run(race);
+        std::filesystem::path witness;
+        if (i%100==0) witness=dest/("heldout-"+std::to_string(i)+".replay");
+        run(race,witness);
         std::size_t index=0;
         for (const auto& e:race.entrants())
             out<<i<<'\t'<<rules.seed<<'\t'<<t.course().id<<'\t'<<vehicles()[e.car].id<<'\t'<<index++
@@ -171,16 +237,33 @@ void heldout(std::span<const Track> tracks,const std::filesystem::path& dest,uns
         out.flush();
     }
 }
-void replay(const Race& race,std::ostream& out) {
+void replay(const Replay& input,const Track& track,std::ostream& out) {
     out<<std::setprecision(17);
+    std::array<std::size_t,12> seen{};
+    const auto race=replay_race(input,track,true,[&](const Race& frame){
+        for (std::size_t i=0;i<frame.entrants().size();++i) {
+            const auto& lane=frame.entrants()[i];
+            if (lane.sectors.size()==seen[i]) continue;
+            const auto& gate=track.gates()[seen[i]%track.gates().size()];
+            const auto a=lane.previous.position,b=lane.vehicle.position;
+            out<<"gate\t"<<i<<'\t'<<++seen[i]<<'\t'<<frame.tick()<<'\t'<<lane.sectors.back()
+               <<'\t'<<a.x<<'\t'<<a.y<<'\t'<<a.z<<'\t'<<b.x<<'\t'<<b.y<<'\t'<<b.z
+               <<'\t'<<gate.center.x<<'\t'<<gate.center.y<<'\t'<<gate.center.z<<'\t'<<gate.tangent.x<<'\t'<<gate.tangent.z
+               <<'\t'<<gate.half_width<<'\n';
+        }
+    });
+    out<<"state\t"<<race.state_hash()<<'\t'<<race.tick()<<'\n';
     const auto order=race.standings();
     for (auto i:order) {
         const auto& e=race.entrants()[i];
-        out<<i<<'\t'<<outcome_name(e.outcome)<<'\t'<<e.finish_time<<'\t'<<e.delay<<'\t'<<e.penalty<<'\t'
+        out<<"entrant\t"<<i<<'\t'<<outcome_name(e.outcome)<<'\t'<<e.finish_time<<'\t'<<e.delay<<'\t'<<e.penalty<<'\t'
            <<e.laps<<'\t'<<e.serviced<<'\t'<<e.vehicle.fuel<<'\t'<<e.vehicle.damage<<'\t'
-           <<e.vehicle.wheels[0].temperature<<'\t'<<e.vehicle.wheels[0].wear;
+           <<e.vehicle.wheels[0].temperature<<'\t'<<e.vehicle.wheels[0].wear<<'\t'<<e.contacts;
         for (double sector:e.sectors) out<<'\t'<<sector;
         out<<'\n';
+        for (double lap:e.lap_times) out<<"lap\t"<<i<<'\t'<<lap<<'\n';
     }
+    const auto& v=race.player().vehicle;
+    out<<"motion\t"<<race.player().progress<<'\t'<<v.speed()<<'\t'<<v.energy.brakes<<'\t'<<v.energy.tire<<'\n';
 }
 }

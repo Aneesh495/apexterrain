@@ -401,12 +401,14 @@ void write_replay(const std::filesystem::path& path,const Replay& r) {
         for (const auto& c:r.ticks) out<<c.throttle<<' '<<c.brake<<' '<<c.steer<<' '<<c.buttons<<'\n';
     });
 }
-Race replay_race(const Replay& r,const Track& track,bool verify) {
+Race replay_race(const Replay& r,const Track& track,bool verify,
+                 const std::function<void(const Race&)>& observe) {
     require(r.track==track.course().id,"replay course identity mismatch");
     Race race(track,r.rules,r.car,r.tune,r.grid,r.start);
     for (const auto& c:r.ticks) {
         require(!race.done(),"replay continues after terminal race");
         race.step(c.to_control());
+        if (observe) observe(race);
     }
     if (verify) require(race.state_hash()==r.hash&&race.player().outcome==r.outcome&&
            race.player().finish_time==r.finish_time&&race.player().sectors.size()==r.gates&&
