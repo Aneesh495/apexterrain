@@ -3,6 +3,7 @@ set -eu
 for path in docs/diagrams/*.dot; do
     dot -Tsvg "$path" -o "${path%.dot}.svg"
 done
+python3 docs/render_courses.py
 python3 - <<'PY'
 import pathlib
 import re

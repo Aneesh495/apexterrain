@@ -47,3 +47,15 @@ Saving directly over the career file could lose a previous valid profile. The wr
 ## 12. Capture variance through raw observations
 
 A single average hides CPU spikes and frame stalls. Evaluation retains samples, source identity, workload counts, validated replay and failures. Separating orchestration and verification reduces reliance on pass booleans and lets deliberate corruptions exercise semantics.
+
+## 13. Preserve campaign identity through migration
+
+The expanded schedule interleaves preview rounds with new layouts and conditions. Migrate by the original identity mapping, keep earned medals and place the first new requirement at the first open slot. Keep the older course and vehicle indices stable for replay.
+
+## 14. Persist classification between heats
+
+Heat results survive restart. Record points and elapsed times by starting entrant identity, retain the qualified car through the series and update the award after all heats classify. Each driver advances through the same race step.
+
+## 15. Conditioned inputs enter the replay header
+
+Weather, launch mode and tune pressure affect a physics run. Store those input values in the V3 replay header, leaving V1 and V2 input defaults intact. Recheck inputs against trusted event rules before interpreting the finish as career evidence.

@@ -37,3 +37,7 @@ The host calls the core on the main thread. The native window owns the rendering
 [Career posting](../src/storage.cpp) verifies round, course, rule and car access before awarding points. The [game](../src/game.cpp) writes the result through a temporary file and same-volume rename. Reloading an old profile keeps credits and medals, fills fields introduced by the current versions, and rejects trailing junk. The next career race starts with the already saved fuel and damage. Repairs and refuelling affect only the selected car.
 
 [Editable diagrams](DIAGRAMS.md) · [Decisions](DECISIONS.md)
+
+## Expanded championship
+
+The [event catalog](../src/campaign.cpp) binds course identities, timed formats, starts and weather. The [profile state](../src/storage.cpp) authorizes entry, persists partial heat standings, migrates preview medals and posts earned credits. The native game and the acceptance runner call those entry points and submit recorded controls through the same race step. Render assets and AI consume those same course and vehicle models. The independent [career verifier](../tools/career_verify.py) rebuilds and replays trusted inputs, intersects gate planes and rederives campaign progression from classified entrants. See the [championship diagram](diagrams/championship.svg).

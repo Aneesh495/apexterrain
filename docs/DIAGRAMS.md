@@ -19,3 +19,6 @@ Each diagram has editable Graphviz source and a rendered SVG.
 | Replay and failure | [DOT](diagrams/replay.dot) | [SVG](diagrams/replay.svg) |
 | Evidence lineage | [DOT](diagrams/evidence.dot) | [SVG](diagrams/evidence.svg) |
 | Preview distribution | [DOT](diagrams/deployment.dot) | [SVG](diagrams/deployment.svg) |
+| Career entry, heat and award | [DOT](diagrams/championship.dot) | [SVG](diagrams/championship.svg) |
+
+The [course bible](CHAMPIONSHIP.md) links twelve course sources and rendered elevation and surface charts.

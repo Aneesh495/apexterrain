@@ -31,3 +31,17 @@ All prior workloads keep their seeds, counts and bounds. A new mechanical check 
 The flat drop reference uses ballistic motion followed by closed-form, compression-only suspension motion. At 22 ticks and eight substeps the allowed height and speed errors are 1.5 mm and 0.020 m/s. The flat wall reference enters the saturated barrier regime at 52 m/s with the wheels unloaded. The 12-tick endpoint must agree within 12 mm and 0.125 m/s. These are independent calculations for the simplified model. External calibration remains a separate task.
 
 In addition to the two viewport captures, the full profile runs one 1280 by 800 native wet race at real-time speed from green light to the result. It requires at least 3,000 real-time presentation samples and p99 frame time below 20 ms. Record the maximum as well as percentiles. The registered two-hour headless workload still counts simulated time.
+
+## Expanded career protocol
+
+The table above describes the frozen preview workload. For expanded career evidence use the following registered inputs.
+
+| Workload | Design | Decision rule |
+|---|---|---|
+| Catalog | 24 course trials, 12 vehicle trials and six tiers of six events | Every course and setup yields a six-sector finish. Geometry signatures and mechanical inputs distinguish the catalog records. |
+| Career | Two fresh saves with difficulty 0.57 and 0.48, separate car choices and tunes | Each reaches the credits with all 36 event results and the same three extra heat results. Every qualifying and race input is sealed. |
+| AI | Race IDs 0–599, seed `7201 + 13 * race ID`, six shards of 100 | Report all terminal outcomes and all contacts. Require at least 90% of non-elimination entrants to finish. Compute 95% bootstrap intervals by whole race for finish and contact rates. Reexecute each shard's first race. |
+| Setup | Four courses and vehicles, two controller speeds, two arms, identical initial state and controls up to the first terminal state | Each comparison changes one parameter. Report terminal states, distance, speed, brake and tire work differences. A partial arm counts as a partial observation. |
+| Native | Extracted codesigned arm64 package at 1280×800 and 850×530 on a supported Mac | Full real-time wet race runs at least 3000 sampled frames with p99 below 20 ms. Extract and replay license and race inputs from native execution. |
+| Soak | 864,000 physics ticks across repeated race resets | Retain logs, tick trace, bounds and terminal behavior. |
+| Adversarial | Rehashed fake lap, duplicated route, impossible tire temperature, invalid award, different controls, mismatched course, missing replay and corrupted manifest entry | Reject each changed bundle for its recorded reason. |
