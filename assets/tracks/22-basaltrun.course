@@ -1,0 +1,12 @@
+APEX_COURSE 1 basaltrun "Basalt Runoff" volcanic open 3.4 0.21
+node 0 111 0 10 0 dirt gravel
+node 0 106 101 10 .025 gravel gravel
+node 24 91 194 9 .11 gravel dirt
+node 105 75 231 9 .065 dirt gravel
+node 185 74 184 9 .11 gravel gravel
+node 255 68 192 8 -.06 gravel dirt
+node 310 59 259 9 .04 dirt dirt
+node 307 45 343 8 .09 gravel gravel
+node 377 32 414 8 -.06 asphalt gravel
+node 478 25 412 9 .07 asphalt asphalt
+node 560 20 463 10 0 gravel gravel

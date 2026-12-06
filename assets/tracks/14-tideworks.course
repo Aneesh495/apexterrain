@@ -1,0 +1,11 @@
+APEX_COURSE 1 tideworks "Tideworks Oval" coast closed 1.1 0.07
+node 0 2 0 12 .018 asphalt asphalt
+node 0 3 135 12 .025 asphalt asphalt
+node 28 4 201 11 .135 asphalt curb
+node 105 5 227 10 .185 asphalt asphalt
+node 181 6 192 11 .125 asphalt asphalt
+node 210 5 112 12 .03 asphalt asphalt
+node 198 2 -21 12 .015 asphalt gravel
+node 157 2 -88 11 .08 asphalt asphalt
+node 69 2 -105 11 .145 asphalt curb
+node 18 2 -62 12 .06 asphalt asphalt

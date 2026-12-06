@@ -1,0 +1,14 @@
+APEX_COURSE 1 ballast "Ballast Exchange" industry closed 1.25 0.4
+node 0 1 0 12 0 asphalt asphalt
+node 0 2 153 12 .01 gravel gravel
+node 32 5 237 10 .085 dirt gravel
+node 114 6 255 10 .03 gravel dirt
+node 153 3 185 9 -.095 asphalt gravel
+node 231 1 156 12 .055 asphalt asphalt
+node 314 0 180 12 .09 curb asphalt
+node 390 1 116 11 .12 asphalt gravel
+node 371 5 17 10 .055 gravel gravel
+node 289 9 -28 10 -.025 gravel dirt
+node 204 5 -112 11 .085 dirt gravel
+node 93 1 -122 11 .065 asphalt gravel
+node 18 1 -84 12 .070 asphalt asphalt

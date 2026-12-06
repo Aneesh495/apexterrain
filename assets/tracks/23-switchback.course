@@ -1,0 +1,12 @@
+APEX_COURSE 1 switchback "Flint Switchback" canyon closed 2.05 0.18
+node 0 11 0 12 0 asphalt asphalt
+node 0 18 116 12 .025 asphalt gravel
+node 24 31 207 11 .08 gravel gravel
+node 100 42 254 10 .14 dirt gravel
+node 177 40 217 10 .115 gravel dirt
+node 200 30 136 10 .08 asphalt asphalt
+node 174 21 66 10 -.025 asphalt gravel
+node 238 14 13 10 .08 gravel gravel
+node 223 11 -82 10 .12 dirt gravel
+node 134 10 -122 11 .055 gravel asphalt
+node 48 10 -110 12 .11 asphalt asphalt
