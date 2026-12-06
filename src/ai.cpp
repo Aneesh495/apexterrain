@@ -1,7 +1,7 @@
 #include "apex/race.hpp"
 
 namespace apex {
-Planner::Planner(const Track& track,double wetness):track_(&track) {
+Planner::Planner(const Track& track,double wetness):track_(&track),wetness_(wetness) {
     const auto& road=track.road();
     speeds_.reserve(road.size());
     for (const auto& p:road) {
@@ -29,7 +29,7 @@ double Planner::profiled_speed(double distance) const {
 }
 
 Control Planner::drive(const Entrant& self,std::span<const Entrant> grid,double difficulty,
-                       PursuitState& state,bool baseline,double pit_distance) const {
+                       PursuitState& state,bool baseline,double pit_distance,double wetness) const {
     const auto& v=self.vehicle;
     const auto& spec=vehicles()[self.car];
     const auto p=track_->project(v.position);
@@ -46,6 +46,10 @@ Control Planner::drive(const Entrant& self,std::span<const Entrant> grid,double 
     double target_speed=baseline?20.5:profiled_speed(s+2)*mix(.81,1.06,difficulty);
     const double far_ahead=profiled_speed(s+lookahead+9);
     if (!baseline) target_speed=std::min(target_speed,std::sqrt(far_ahead*far_ahead+5*lookahead));
+    if (!baseline&&wetness!=wetness_) {
+        const auto material=p.lateral<0?p.point.left:p.point.right;
+        target_speed*=std::sqrt(surface_grip(material,wetness)/surface_grip(material,wetness_));
+    }
     const bool pit=pit_distance>0;
     const double pit_delta=pit_distance-s;
     if (pit&&pit_delta>-7&&pit_delta<48) {

@@ -9,7 +9,7 @@
 #include <vector>
 
 namespace apex {
-enum class Surface { asphalt, gravel, dirt, grass, curb };
+enum class Surface { asphalt, gravel, dirt, grass, curb, snow };
 std::string_view surface_name(Surface);
 double surface_grip(Surface,double wetness);
 
