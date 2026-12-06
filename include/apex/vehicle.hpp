@@ -18,6 +18,7 @@ struct VehicleSpec {
     double peak_torque,max_rpm,final_drive,brakes,front_brake,drag_area,lift_area,tank;
     unsigned paint;
 };
+inline constexpr std::size_t preview_vehicle_count=8, vehicle_count=12;
 std::span<const VehicleSpec> vehicles();
 std::string_view drive_name(Drive);
 std::string_view compound_name(Compound);
