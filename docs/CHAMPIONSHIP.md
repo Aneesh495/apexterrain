@@ -64,7 +64,7 @@ The 160–240 kPa tune is a bounded dimensionless approximation around 200 kPa. 
 ## Four walkthroughs
 
 1. Follow Oxide braking from the [split-grip route](../assets/tracks/07-oxide.course) to the [wheel forces](../src/vehicle.cpp). Run `make career-demo` for a fixed-input brake-bias comparison at two planner speeds. A fixed open-loop trace can leave one car off line or unfinished. This measures causal response to setup, while skilled adaptation requires a new driver study.
-2. In Hoarfrost, follow [the snow surface](../assets/tracks/18-hoarfrost.course) into the [grip lookup](../src/track.cpp) and change the pressure on the Rowan RS. The demo reports the same input prefix, energy change and terminal status for both pressures.
+2. In Hoarfrost, follow [the snow surface](../assets/tracks/18-hoarfrost.course) into the [grip lookup](../src/track.cpp) and change the pressure on the Rowan RS. The demo reports the same input prefix, energy change and terminal status for both pressures. A separate full-lap table extends the steady-speed run with a fixed final control until each car clears the finish. The extension lasts at most 300 ticks.
 3. In Flint Heat Cup, qualify once, finish a heat and quit on the results screen. Reload the profile and select the entered car to continue at the next heat. The [career state](../src/storage.cpp) persists per-entrant points and elapsed time until final classification.
 4. Retry a failed Windward license. The [second witness](../src/career_tool.cpp) deliberately recovers until DNF, saves, repairs and refuels using garage rules, reloads and finishes without skipping the round. If a profile cannot be read, preserve the original and start a separate recovery profile.
 
