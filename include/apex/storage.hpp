@@ -71,6 +71,7 @@ struct Replay {
     std::uint64_t hash{};
     std::vector<RecordedControl> ticks;
 };
+bool ghost_eligible(const Race&);
 std::filesystem::path ghost_path(const std::filesystem::path&,std::string_view track,std::size_t car,double wetness);
 Replay replay_header(const Race&,int grid=0);
 void seal_replay(Replay&,const Race&);
