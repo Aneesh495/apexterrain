@@ -17,12 +17,19 @@ struct Record {
     int wetness{};
     double seconds{};
 };
+struct RoundProgress {
+    int grid{-1}, car{-1};
+    unsigned heat{};
+    std::array<unsigned,12> heat_points{};
+    std::array<double,12> heat_times{};
+};
 struct Profile {
     Profile();
-    std::array<unsigned,12> medals{};
-    std::array<Tune,8> tunes{};
-    std::array<double,8> damage{};
-    std::array<double,8> fuel{};
+    std::array<unsigned,event_count> medals{};
+    std::array<RoundProgress,event_count> rounds{};
+    std::array<Tune,vehicle_count> tunes{};
+    std::array<double,vehicle_count> damage{};
+    std::array<double,vehicle_count> fuel{};
     std::vector<Record> records;
     Settings settings;
     unsigned credits{150};
@@ -31,6 +38,11 @@ struct Profile {
     unsigned points() const;
     bool unlocked(std::size_t car) const;
     bool repair(std::size_t car);
+    bool refuel(std::size_t car);
+    bool complete() const { return cleared()==event_count; }
+    bool qualified(std::size_t round) const;
+    bool post_qualifying(std::size_t round,const Race&);
+    Race enter(std::size_t round,const Track&,bool qualifying) const;
     void add_record(const Race&);
     unsigned post_result(std::size_t round,const Race& race);
 };
