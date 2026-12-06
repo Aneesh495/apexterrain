@@ -55,6 +55,8 @@ void Game::draw() {
     const Vehicle* ghost=active&&ghost_race_&&ghost_tick_>360&&!ghost_race_->done()?&ghost_race_->player().vehicle:nullptr;
     scene_.draw(camera,active,ghost,alpha,profile_.settings.effects,page_==Page::workshop);
     if (on_track) {
+        if (active->rules().night)
+            DrawRectangle(0,0,static_cast<int>(frame_.width),static_cast<int>(frame_.height),color(0x132849,105));
         draw_hud();
         if (page_!=Page::race) draw_overlay(page_==Page::result);
     } else menu();
@@ -92,6 +94,7 @@ void Game::menu() {
     case Page::guide: draw_guide(left,y,content);break;
     case Page::workshop: draw_workshop(left,y,content);break;
     case Page::records: draw_records(left,y,content);break;
+    case Page::credits: draw_credits(left,y,content);break;
     default: break;
     }
     const auto bottom=h-31;
@@ -108,14 +111,12 @@ void Game::draw_home(float x,float y,float w) {
     const float menu_y=y+title*1.78f+(h<650?10:30);
     const float step=h<650?31:47;
     const float height=step-4;
-    const std::string status=std::to_string(profile_.cleared())+" / 12 ROUNDS";
+    const std::string status=std::to_string(profile_.cleared())+" / "+std::to_string(events().size())+" ROUNDS";
     if (button(row(x,menu_y,w,height),"Campaign",status,true,true)) {
-        round_=std::min<std::size_t>(profile_.cleared(),events().size()-1);
-        const auto& e=selected_event();
-        select_course(track_by_id(tracks_,e.track),e.wetness);
+        select_round(std::min<std::size_t>(profile_.cleared(),events().size()-1));
         page(Page::campaign);return;
     }
-    if (button(row(x,menu_y+step,w,height),"Free Drive","12 COURSES")) {
+    if (button(row(x,menu_y+step,w,height),"Free Drive",std::to_string(tracks_.size())+" COURSES")) {
         select_course(selected_track(),selected_track().course().rain);page(Page::free_drive);return;
     }
     if (button(row(x,menu_y+2*step,w,height),"Garage",std::string(vehicles()[profile_.selected].name))) {
@@ -136,21 +137,27 @@ void Game::draw_campaign(float x,float y,float w) {
     section("Championship",x,y);
     const auto& e=selected_event();
     const auto& t=track_by_id(tracks_,e.track);
-    text(fonts_.label,"ROUND "+std::to_string(round_+1)+" / 12 | "+std::string(format_name(e.format)),x,y+57,15,brass);
-    text(fonts_.display,std::string(e.title),x,y+79,29,cream);
-    text(fonts_.regular,t.course().name+"  |  "+num(t.length()*.001,2)+" km  |  "+num(e.wetness*100)+"% wet",x,y+115,16,pale);
+    const auto& progress=profile_.rounds[round_];
+    const std::string position="ROUND "+std::to_string(round_+1)+" / "+std::to_string(events().size());
+    text(fonts_.label,position+"   "+std::string(tier_name(round_)),x,y+54,15,brass);
+    text(fonts_.display,std::string(e.title),x,y+77,29,cream);
+    std::string conditions=std::string(format_name(e.format))+"  |  "+num(t.length()*.001,2)+" km  |  "+num(e.wetness*100)+"% wet";
+    if (e.final_wetness>=0) conditions+=" to "+num(e.final_wetness*100)+"%";
+    if (e.night) conditions+="  |  Night";
+    text(fonts_.regular,conditions,x,y+115,16,pale);
     const bool open=round_<=profile_.cleared();
-    const auto by=frame_.height<620?y+158:y+170;
-    if (button(row(x,by,w),open?"Start event":"Round locked",open?"P"+std::to_string(qual_grid_+1):"FINISH PREVIOUS",open,true)) {start_event();return;}
-    if (button(row(x,by+47,w),"Qualifying",time_text(e.target),open&&e.grid>1)) {start_event(true);return;}
-    if (button(row(x,by+97,w*.5f-4,38),"Previous round",{},round_>0)) {
-        --round_;qual_grid_=0;const auto& next=selected_event();select_course(track_by_id(tracks_,next.track),next.wetness);return;
-    }
-    if (button(row(x+w*.5f+4,by+97,w*.5f-4,38),"Next round",{},round_+1<events().size())) {
-        ++round_;qual_grid_=0;const auto& next=selected_event();select_course(track_by_id(tracks_,next.track),next.wetness);return;
-    }
+    const bool qualified=profile_.qualified(round_);
+    const auto by=y+150;
+    const auto grid=qualified?"P"+std::to_string(progress.grid+1):open?"QUALIFY FIRST":"FINISH PREVIOUS";
+    const auto entry=e.heats>1?"Start heat "+std::to_string(progress.heat+1)+" / "+std::to_string(e.heats):"Start event";
+    if (button(row(x,by,w),entry,grid,open&&qualified,true)) {start_event();return;}
+    const auto target=progress.heat>0?"SERIES IN PROGRESS":time_text(qualifying_target(e)*1.4);
+    if (button(row(x,by+47,w),"Qualifying",target,open&&progress.heat==0)) {start_event(true);return;}
+    if (button(row(x,by+94,w*.5f-4,38),"Previous round",{},round_>0)) {select_round(round_-1);return;}
+    if (button(row(x+w*.5f+4,by+94,w*.5f-4,38),"Next round",{},round_+1<events().size())) {select_round(round_+1);return;}
     const auto car=std::string(vehicles()[profile_.selected].name);
-    text(fonts_.label,"ENTERED: "+car+"   MEDAL: "+std::to_string(profile_.medals[round_]),x,by+150,14,muted);
+    text(fonts_.label,car+"   MEDAL "+std::to_string(profile_.medals[round_]),x,by+143,14,muted);
+    if (profile_.complete()&&button(row(x,by+168,w,35),"Championship credits")) {page(Page::credits);return;}
     const float map_width=std::min(frame_.width*.32f,320.f);
     const auto map=row(frame_.width-map_width-x,frame_.height*.59f,map_width,frame_.height*.28f);
     rectangle(map,color(0x152524,196));edge(map,border);
@@ -175,7 +182,8 @@ void Game::draw_free(float x,float y,float w) {
         if (free_wetness_>1) free_wetness_=-1;
         select_course(t,free_wetness_<0?t.course().rain:free_wetness_);
     }
-    if (button(row(x,by+143,w),"Drive",std::string(vehicles()[profile_.selected].name),true,true)) {
+    const bool can_drive=free_mode_!=1||trial_unlocked();
+    if (button(row(x,by+143,w),"Drive",can_drive?std::string(vehicles()[profile_.selected].name):"CLEAR A COURSE EVENT",can_drive,true)) {
         const auto mode=free_mode_==0?Format::practice:free_mode_==1?Format::trial:t.course().closed?Format::circuit:Format::sprint;
         begin(RunKind::free_drive,t,{mode,1,free_mode_==2?5:1,wet,profile_.settings.difficulty,1,false});
     }
@@ -206,9 +214,11 @@ void Game::draw_garage(float x,float y,float w) {
     if (button(bx(1,5),"Repair",num(repair_cost)+" CR",repair_cost>0&&profile_.credits>=repair_cost)) {profile_.repair(i);persist();}
     const auto fuel_cost=static_cast<unsigned>(std::ceil((car.tank-profile_.fuel[i])*.8));
     if (button(bx(0,6),"Refuel",num(fuel_cost)+" CR",fuel_cost>0&&profile_.credits>=fuel_cost)) {
-        profile_.credits-=fuel_cost;profile_.fuel[i]=car.tank;persist();
+        profile_.refuel(i);persist();
     }
-    text(fonts_.label,num(profile_.fuel[i],1)+" L FUEL",x+w*.54f,by+6*step+10,13,pale);
+    if (button(bx(1,6),"Pressure",num(t.pressure_kpa)+" kPa")) {
+        t.pressure_kpa=t.pressure_kpa>=240?160:t.pressure_kpa+10;persist();
+    }
 }
 void Game::draw_settings(float x,float y,float w) {
     section("Settings",x,y);
@@ -256,6 +266,7 @@ void Game::draw_guide(float x,float y,float w) {
     if (button(row(x,y+69+4*step,w),"Practice these skills","SALTGLASS",true,true)) {
         const auto& t=tracks_.front();
         begin(RunKind::free_drive,t,{Format::practice,1,1,0,.57,1,false});
+        coach_=true;
     }
 }
 void Game::draw_workshop(float x,float y,float w) {
@@ -294,6 +305,18 @@ void Game::draw_workshop(float x,float y,float w) {
     const auto map=row(frame_.width-map_width-x,frame_.height*.58f,map_width,frame_.height*.30f);
     rectangle(map,color(0x152524,197));edge(map,border);
     if (workshop_track_) draw_map(fonts_.label,*workshop_track_,map,nullptr,true);
+}
+void Game::draw_credits(float x,float y,float w) {
+    section("Championship complete",x,y);
+    text(fonts_.regular,std::to_string(profile_.points())+" cup points across all six tiers",x,y+64,22,brass);
+    text(fonts_.regular,"Gravel Circuit by the Apex Terrain contributors",x,y+105,18,cream);
+    text(fonts_.regular,"Vehicle simulation, course design and presentation",x,y+134,16,pale);
+    text(fonts_.regular,"Platform and input provided by raylib and GLFW",x,y+160,16,pale);
+    if (button(row(x,y+222,w),"Drive an unlocked time trial",{},true,true)) {
+        free_mode_=1;
+        select_course(selected_track(),selected_track().course().rain);
+        page(Page::free_drive);
+    }
 }
 void Game::export_workshop() {
     try {

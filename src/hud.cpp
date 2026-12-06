@@ -76,6 +76,18 @@ void Game::draw_hud() {
         const std::string off="RETURN TO THE MARKED COURSE";
         text(label,off,(w-width(label,off,17))*.5f,82,17,brass);
     }
+    if (coach_&&race_->seconds()>=0) {
+        const auto a=t.at(e.progress+4),b=t.at(e.progress+29);
+        const auto turn=angle_between(a.tangent,b.tangent);
+        const std::string tip=std::abs(turn)<.24?"UNWIND STEERING AND ACCELERATE":
+            (turn>0?"RIGHT TURN  |  BRAKE BEFORE TURN-IN":"LEFT TURN  |  BRAKE BEFORE TURN-IN");
+        text(label,tip,(w-width(label,tip,15))*.5f,h-86,15,brass);
+    }
+    if (kind_==RunKind::career&&e.outcome!=Outcome::running) {
+        const std::string waiting="WAITING FOR FINAL CLASSIFICATION";
+        text(label,waiting,(w-width(label,waiting,16))*.5f,h*.25f,16,brass);
+    }
+    if (race_->wetness()>0) text(label,"WET "+whole(race_->wetness()*100)+"%",tx+tw-84,29,13,brass);
     if (show_telemetry_) draw_telemetry(row(22,147,std::min(310.f,w*.33f),222));
 }
 void Game::draw_telemetry(Rectangle box) {
@@ -127,10 +139,16 @@ void Game::draw_overlay(bool result) {
         const std::string details=time_text(e.finish_time)+"  |  "+std::to_string(e.sectors.size())+" SECTORS  |  +"+whole(e.penalty)+"s";
         text(fonts_.label,details,x+23,y+106,17,cream);
         std::string secondary=medal_?"MEDAL "+std::to_string(medal_)+"  |  "+std::to_string(profile_.points())+" CUP POINTS":
-            kind_==RunKind::qualifying?"GRID POSITION "+std::to_string(qual_grid_+1):"BEST CLEAN LAP "+time_text(e.best_lap);
+            kind_==RunKind::qualifying?(qualification_passed_
+                ?"GRID POSITION "+std::to_string(profile_.rounds[round_].grid+1):"QUALIFYING TIME MISSED"):
+            kind_==RunKind::career&&profile_.rounds[round_].heat?"HEAT "+std::to_string(profile_.rounds[round_].heat)+" POSTED":
+            "BEST CLEAN LAP "+time_text(e.best_lap);
         text(fonts_.label,secondary,x+23,y+134,14,brass);
         if (button(row(x+23,y+170,inner),"Continue","ENTER",true,true)) {
-            if (kind_==RunKind::career&&medal_&&round_+1<events().size()&&round_+1<=profile_.cleared()) ++round_;
+            if (kind_==RunKind::career&&medal_) {
+                if (profile_.complete()&&round_+1==events().size()) {page(Page::credits);return;}
+                if (round_+1<events().size()&&round_+1<=profile_.cleared()) select_round(round_+1);
+            }
             page(kind_==RunKind::career||kind_==RunKind::qualifying?Page::campaign:Page::free_drive);return;
         }
         if (button(row(x+23,y+221,inner),"Watch replay","VERIFIED")) {begin_verified_replay();return;}
@@ -138,8 +156,14 @@ void Game::draw_overlay(bool result) {
         text(fonts_.regular,"V  Camera    T  Telemetry    C  Recovery",x+23,y+108,18,cream);
         if (button(row(x+23,y+153,inner),"Resume","ESC",true,true)) {page(Page::race);return;}
         if (button(row(x+23,y+203,inner),"Restart session",{},kind_!=RunKind::replay)) {
-            const auto rules=race_->rules();const auto* track=&race_->track();
-            begin(kind_,*track,rules,kind_==RunKind::career?qual_grid_:0);return;
+            if (kind_==RunKind::career||kind_==RunKind::qualifying) start_event(kind_==RunKind::qualifying);
+            else {
+                const auto rules=race_->rules();const auto* track=&race_->track();
+                const auto coaching=coach_;
+                begin(kind_,*track,rules,race_->starting_slot());
+                coach_=coaching;
+            }
+            return;
         }
     }
     if (button(row(x+23,y+271,inner),"Main menu")) {page(Page::home);return;}
