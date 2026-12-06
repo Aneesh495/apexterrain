@@ -4,14 +4,19 @@
 #include <limits>
 
 namespace apex {
-enum class Format { practice, qualifying, sprint, circuit, trial, stage, mixed, endurance, elimination };
+enum class Format { practice, qualifying, sprint, circuit, trial, stage, mixed, endurance, elimination, rallycross, pursuit };
 enum class Outcome { running, finished, eliminated, dnf, disqualified };
+enum class Start { standing, flying, pursuit };
 struct Rules {
     Format format{Format::practice};
     int laps{1}, entrants{1};
     double wetness{}, difficulty{.57};
     unsigned seed{1};
     bool baseline{};
+    Start start{};
+    double final_wetness{-1};
+    bool night{}, championship{};
+    bool operator==(const Rules&) const = default;
 };
 std::string_view format_name(Format);
 std::string_view outcome_name(Outcome);
@@ -29,6 +34,7 @@ struct Entrant {
     double best_lap{std::numeric_limits<double>::infinity()};
     double progress{},legal_distance{},off_time{},stuck{},service_time{},danger_time{};
     double cleared_distance{}, sector_time{};
+    unsigned contacts{};
     bool serviced{},was_illegal{};
     std::vector<double> sectors;
     std::vector<double> lap_times;
@@ -44,10 +50,11 @@ class Planner {
 public:
     Planner(const Track&, double wetness);
     Control drive(const Entrant&,std::span<const Entrant>,double difficulty,
-                  PursuitState&,bool baseline,double pit_distance) const;
+                  PursuitState&,bool baseline,double pit_distance,double wetness) const;
     double profiled_speed(double distance) const;
 private:
     const Track* track_;
+    double wetness_;
     std::vector<double> speeds_;
 };
 class Race {
@@ -55,6 +62,7 @@ public:
     Race(const Track&, Rules, std::size_t player_car, Tune={},int starting_slot=0,StartingCondition={});
     void step(Control player={},bool autopilot=false);
     bool done() const;
+    double wetness() const;
     const Track& track() const { return *track_; }
     const Rules& rules() const { return rules_; }
     StartingCondition starting_condition() const { return starting_; }
@@ -84,7 +92,16 @@ struct Event {
     Format format;
     int laps,grid;
     double target,wetness;
+    Start start{};
+    double final_wetness{-1};
+    bool night{};
+    unsigned heats{1};
 };
+inline constexpr std::size_t preview_event_count=12, events_per_tier=6, event_count=36;
+std::span<const Event> preview_events();
 std::span<const Event> events();
+std::string_view tier_name(std::size_t index);
+std::size_t preview_round(std::size_t index);
 Rules event_rules(const Event&,double difficulty=.57,unsigned seed=1);
+Rules career_rules(std::size_t round,double difficulty,bool qualifying,unsigned heat=0);
 }
