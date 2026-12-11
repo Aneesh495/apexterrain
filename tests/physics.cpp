@@ -296,6 +296,20 @@ void integration(const std::filesystem::path& tmp) {
     const auto migrated=read_profile(tmp/"migrated.save");
     check("v1 save upgrades with progression",migrated.cleared()==2&&migrated.points()==5&&migrated.credits==222&&
           migrated.settings.keys[0]==87);
+    Profile garage;
+    // The expanded garage includes cars with pressures between the 10-kPa marks.
+    garage.selected=10;
+    auto& tune=garage.tunes[garage.selected];
+    bool pressure_round_trips=true;
+    for (double expected : {225.,235.,240.,160.,170.}) {
+        tune.cycle_pressure();
+        write_profile(tmp/"garage-pressure.save",garage);
+        try {
+            pressure_round_trips &= tune.pressure_kpa==expected &&
+                read_profile(tmp/"garage-pressure.save").tunes[garage.selected].pressure_kpa==expected;
+        } catch (const std::exception&) { pressure_round_trips=false; }
+    }
+    check("garage pressure cycles and reloads from a staggered factory pressure",pressure_round_trips);
     auto wheel_profile=migrated;
     wheel_profile.settings.wheel=true;
     wheel_profile.settings.invert_steer=true;
