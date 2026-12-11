@@ -28,6 +28,7 @@ struct Tune {
     double brake_bias{}, spring_scale{1}, final_scale{1};
     bool abs{true},tcs{true}, automatic{true}, stability{false};
     double pressure_kpa{200};
+    void cycle_pressure() { pressure_kpa=pressure_kpa>=240?160:std::min(pressure_kpa+10,240.); }
     bool operator==(const Tune&) const = default;
 };
 struct Control {
