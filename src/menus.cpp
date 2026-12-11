@@ -217,7 +217,7 @@ void Game::draw_garage(float x,float y,float w) {
         profile_.refuel(i);persist();
     }
     if (button(bx(1,6),"Pressure",num(t.pressure_kpa)+" kPa")) {
-        t.pressure_kpa=t.pressure_kpa>=240?160:t.pressure_kpa+10;persist();
+        t.cycle_pressure();persist();
     }
 }
 void Game::draw_settings(float x,float y,float w) {
