@@ -310,6 +310,21 @@ void integration(const std::filesystem::path& tmp) {
         } catch (const std::exception&) { pressure_round_trips=false; }
     }
     check("garage pressure cycles and reloads from a staggered factory pressure",pressure_round_trips);
+    const auto protected_save=tmp/"preserve-valid.save";
+    write_profile(protected_save,migrated);
+    auto invalid_profile=migrated;
+    invalid_profile.settings.deadzone=.9;
+    bool protected_previous_save=false;
+    try {
+        write_profile(protected_save,invalid_profile);
+    } catch (const std::exception&) {
+        try {
+            const auto saved=read_profile(protected_save);
+            protected_previous_save=saved.credits==migrated.credits&&
+                saved.settings.deadzone==migrated.settings.deadzone;
+        } catch (const std::exception&) {}
+    }
+    check("reject an unreadable replacement without losing the previous save",protected_previous_save);
     auto wheel_profile=migrated;
     wheel_profile.settings.wheel=true;
     wheel_profile.settings.invert_steer=true;
