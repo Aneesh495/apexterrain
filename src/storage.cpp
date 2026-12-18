@@ -169,7 +169,9 @@ void Profile::add_record(const Race& race) {
     if (found!=records.end()) found->seconds=std::min(found->seconds,entry.best_lap);
     else if (records.size()<max_records) records.push_back({track,std::string(car),format,wet,entry.best_lap});
 }
-void atomic_write(const std::filesystem::path& path,const std::function<void(std::ostream&)>& write) {
+namespace {
+void atomic_write_checked(const std::filesystem::path& path,const std::function<void(std::ostream&)>& write,
+                          const std::function<void(const std::filesystem::path&)>& validate) {
     if (path.has_parent_path()) std::filesystem::create_directories(path.parent_path());
     const auto nonce=std::chrono::steady_clock::now().time_since_epoch().count();
     auto temp=path;
@@ -182,12 +184,17 @@ void atomic_write(const std::filesystem::path& path,const std::function<void(std
         write(out);
         out.close();
         require(static_cast<bool>(out),"artifact temporary write failed");
+        if (validate) validate(temp);
         std::filesystem::rename(temp,path);
     } catch (...) {
         std::error_code ignored;
         std::filesystem::remove(temp,ignored);
         throw;
     }
+}
+}
+void atomic_write(const std::filesystem::path& path,const std::function<void(std::ostream&)>& write) {
+    atomic_write_checked(path,write,{});
 }
 Control analog_control(const Settings& s,std::span<const float> axes) {
     const auto raw=[&](int index,bool invert)->std::optional<double> {
@@ -274,7 +281,7 @@ Profile read_profile(const std::filesystem::path& path) {
     return p;
 }
 void write_profile(const std::filesystem::path& path,const Profile& p) {
-    atomic_write(path,[&](std::ostream& out) {
+    atomic_write_checked(path,[&](std::ostream& out) {
         out<<"APEX_SAVE 5\ncareer "<<p.credits<<' '<<p.selected;
         for (const auto m:p.medals) out<<' '<<m;
         const auto& s=p.settings;
@@ -298,6 +305,9 @@ void write_profile(const std::filesystem::path& path,const Profile& p) {
                 out<<' '<<progress.heat_points[j]<<' '<<progress.heat_times[j];
             out<<'\n';
         }
+    },[](const std::filesystem::path& candidate) {
+        // Do not replace a valid save with bytes the next launch cannot read.
+        static_cast<void>(read_profile(candidate));
     });
 }
 std::filesystem::path asset_root() {
