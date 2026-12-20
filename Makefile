@@ -62,8 +62,9 @@ $(BUILD)/physics-tests: $(CORE_OBJECTS) tests/physics.cpp tests/contact_referenc
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(LDFLAGS) $(filter-out %.hpp,$^) -o $@
 physics-check: $(BUILD)/physics-tests
 	$(BUILD)/physics-tests
-test: $(BUILD)/physics-tests
+test: $(BUILD)/physics-tests $(BUILD)/apex-tool
 	$(BUILD)/physics-tests "$(BUILD)/test-state"
+	sh tests/import_ghost.sh "$(BUILD)/apex-tool"
 
 .PHONY: acceptance verify
 acceptance:

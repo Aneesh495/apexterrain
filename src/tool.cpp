@@ -212,12 +212,17 @@ int main(int argc,char** argv) {
             const auto race=replay_race(replay,track_by_id(tracks,replay.track));
             require(ghost_eligible(race),"ghost must have a clean single-lap standing-start finish with constant wetness");
             const auto path=ghost_path(argv[3],replay.track,replay.car,replay.rules.wetness);
-            if (std::filesystem::exists(path)) {
+            bool retain_existing=false;
+            if (std::filesystem::exists(path)) try {
                 const auto old=read_replay(path);
-                const auto verified=replay_race(old,race.track());
-                require(!ghost_eligible(verified)||verified.player().best_lap>race.player().best_lap,
-                        "an equal or faster verified ghost is already present");
+                if (old.track==replay.track&&old.car==replay.car&&old.rules.wetness==replay.rules.wetness) {
+                    const auto verified=replay_race(old,race.track());
+                    retain_existing=ghost_eligible(verified)&&verified.player().best_lap<=race.player().best_lap;
+                }
+            } catch (const std::runtime_error&) {
+                // An unreadable or unverifiable recording is not a verified personal best.
             }
+            require(!retain_existing,"an equal or faster verified ghost is already present");
             write_replay(path,replay);
             std::cout<<path.string()<<'\n';
         } else if (method=="paired") paired(tracks,dest,argc>3?std::stoul(argv[3]):200);
