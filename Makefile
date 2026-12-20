@@ -42,7 +42,7 @@ $(BUILD)/gravel-circuit: $(CORE_OBJECTS) $(GAME_OBJECTS)
 .PHONY: track-cook campaign-smoke telemetry playtest bench stress data
 build: $(BUILD)/apex-tool
 $(BUILD)/apex-tool: $(CORE_OBJECTS) $(BUILD)/tool.o $(BUILD)/career_tool.o
-	$(CXX) $(LDFLAGS) $^ -o $@
+	$(CXX) $(CXXFLAGS) $(LDFLAGS) $^ -o $@
 track-cook: $(BUILD)/apex-tool
 	$(BUILD)/apex-tool cook $(BUILD)/cooked
 data: track-cook
@@ -62,8 +62,9 @@ $(BUILD)/physics-tests: $(CORE_OBJECTS) tests/physics.cpp tests/contact_referenc
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(LDFLAGS) $(filter-out %.hpp,$^) -o $@
 physics-check: $(BUILD)/physics-tests
 	$(BUILD)/physics-tests
-test: $(BUILD)/physics-tests
+test: $(BUILD)/physics-tests $(BUILD)/apex-tool
 	$(BUILD)/physics-tests "$(BUILD)/test-state"
+	sh tests/import_ghost.sh "$(BUILD)/apex-tool"
 
 .PHONY: acceptance verify
 acceptance:
