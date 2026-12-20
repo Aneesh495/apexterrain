@@ -42,7 +42,7 @@ $(BUILD)/gravel-circuit: $(CORE_OBJECTS) $(GAME_OBJECTS)
 .PHONY: track-cook campaign-smoke telemetry playtest bench stress data
 build: $(BUILD)/apex-tool
 $(BUILD)/apex-tool: $(CORE_OBJECTS) $(BUILD)/tool.o $(BUILD)/career_tool.o
-	$(CXX) $(LDFLAGS) $^ -o $@
+	$(CXX) $(CXXFLAGS) $(LDFLAGS) $^ -o $@
 track-cook: $(BUILD)/apex-tool
 	$(BUILD)/apex-tool cook $(BUILD)/cooked
 data: track-cook
