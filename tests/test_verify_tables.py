@@ -16,6 +16,20 @@ class EvidenceTableTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "duplicate.*column"):
                 load_csv(path)
 
+    def test_unterminated_quote_is_not_an_evidence_value(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "sample.csv"
+            path.write_text('tick,speed\n1,"3\n')
+            with self.assertRaisesRegex(ValueError, "malformed table"):
+                load_csv(path)
+
+    def test_empty_column_name_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "sample.csv"
+            path.write_text('tick,,speed\n1,2,3\n')
+            with self.assertRaisesRegex(ValueError, "empty column"):
+                load_csv(path)
+
     def test_unique_columns_are_preserved(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "sample.csv"
