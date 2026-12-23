@@ -58,11 +58,15 @@ def manifest(directory):
 
 def load_csv(path):
     check(path.is_file() and 0 < path.stat().st_size < 20_000_000, f"missing or invalid raw table {path.name}")
-    with path.open(newline="") as stream:
-        reader = csv.DictReader(stream)
-        fields = reader.fieldnames or []
-        check(len(fields) == len(set(fields)), f"duplicate column names in {path.name}")
-        rows = list(reader)
+    try:
+        with path.open(newline="") as stream:
+            reader = csv.DictReader(stream, strict=True)
+            fields = reader.fieldnames or []
+            check(all(field.strip() for field in fields), f"empty column names in {path.name}")
+            check(len(fields) == len(set(fields)), f"duplicate column names in {path.name}")
+            rows = list(reader)
+    except csv.Error as error:
+        raise ValueError(f"malformed table {path.name}: {error}") from error
     check(rows and all(None not in row and None not in row.values() for row in rows), f"malformed table {path.name}")
     return rows
 
