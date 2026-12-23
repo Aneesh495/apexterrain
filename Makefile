@@ -65,6 +65,7 @@ physics-check: $(BUILD)/physics-tests
 test: $(BUILD)/physics-tests $(BUILD)/apex-tool
 	$(BUILD)/physics-tests "$(BUILD)/test-state"
 	sh tests/import_ghost.sh "$(BUILD)/apex-tool"
+	python3 tests/test_verify_tables.py
 
 .PHONY: acceptance verify
 acceptance:
