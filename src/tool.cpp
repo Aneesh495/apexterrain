@@ -1,3 +1,4 @@
+#include <string>
 #include "apex/storage.hpp"
 #include "career_tool.hpp"
 #include <chrono>
@@ -182,17 +183,34 @@ void soak(std::span<const Track> tracks,const std::filesystem::path& dest,unsign
 }
 }
 
+
+unsigned long parse_count(const char* text) {
+    if (!text || !*text) throw std::runtime_error("count must be a non-negative integer");
+    for (const char* p = text; *p; ++p) {
+        if (*p < '0' || *p > '9') throw std::runtime_error(std::string("invalid count: ") + text);
+    }
+    try {
+        return std::stoul(text);
+    } catch (const std::exception&) {
+        throw std::runtime_error(std::string("invalid count: ") + text);
+    }
+}
+
 int main(int argc,char** argv) {
     try {
+        if (argc==2 && (std::string_view(argv[1])=="--help" || std::string_view(argv[1])=="-h" || std::string_view(argv[1])=="help")) {
+            std::cout<<"usage: apex-tool cook|campaign|profiles|walkthrough|verify-replay|import-ghost|paired|races|bench|soak OUTPUT [COUNT]\n";
+            return 0;
+        }
         require(argc>=3,"usage: apex-tool cook|campaign|profiles|walkthrough|verify-replay|import-ghost|paired|races|bench|soak OUTPUT [COUNT]");
         const std::string_view method=argv[1];
         const std::filesystem::path dest(argv[2]);
         const auto tracks=load_tracks(asset_root()/"tracks");
         if (method=="career-audit") career_tool::audit(tracks,dest);
-        else if (method=="career-playthrough") career_tool::playthrough(tracks,dest,argc>3?std::stoul(argv[3]):0);
+        else if (method=="career-playthrough") career_tool::playthrough(tracks,dest,argc>3?parse_count(argv[3]):0);
         else if (method=="course-check") career_tool::courses(tracks,dest);
         else if (method=="career-demo") career_tool::comparison(tracks,dest);
-        else if (method=="career-ai") career_tool::heldout(tracks,dest,argc>3?std::stoul(argv[3]):0);
+        else if (method=="career-ai") career_tool::heldout(tracks,dest,argc>3?parse_count(argv[3]):0);
         else if (method=="audit-replay") {
             const auto replay=read_replay(dest);
             career_tool::replay(replay,track_by_id(tracks,replay.track),std::cout);
@@ -225,10 +243,10 @@ int main(int argc,char** argv) {
             require(!retain_existing,"an equal or faster verified ghost is already present");
             write_replay(path,replay);
             std::cout<<path.string()<<'\n';
-        } else if (method=="paired") paired(tracks,dest,argc>3?std::stoul(argv[3]):200);
-        else if (method=="races") races(tracks,dest,argc>3?std::stoul(argv[3]):300);
+        } else if (method=="paired") paired(tracks,dest,argc>3?parse_count(argv[3]):200);
+        else if (method=="races") races(tracks,dest,argc>3?parse_count(argv[3]):300);
         else if (method=="bench") benchmark(tracks,dest);
-        else if (method=="soak") soak(tracks,dest,argc>3?std::stoul(argv[3]):7200);
+        else if (method=="soak") soak(tracks,dest,argc>3?parse_count(argv[3]):7200);
         else throw std::runtime_error("unknown command");
         return 0;
     } catch (const std::exception& e) {
